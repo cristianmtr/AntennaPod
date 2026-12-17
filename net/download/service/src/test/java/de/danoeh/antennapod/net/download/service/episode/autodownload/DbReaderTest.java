@@ -523,6 +523,79 @@ public class DbReaderTest {
             assertEquals(item1.getItemIdentifier(), feedItemByGuid.getItemIdentifier());
         }
 
+        private Feed saveSearchFeed() {
+            Feed feed = new Feed(0, null, "feed", "link", "descr", null, null,
+                    null, null, "id", null, null, "url", System.currentTimeMillis());
+            feed.setItems(new ArrayList<>());
+            String[][] titlesAndDescriptions = {
+                    {"Morning show", "Talk about coffee"},
+                    {"Show in the morning", "Talk about tea"},
+                    {"Evening news", "The morning show recap"},
+            };
+            for (int i = 0; i < titlesAndDescriptions.length; i++) {
+                FeedItem item = new FeedItem(0, titlesAndDescriptions[i][0], "id" + i, "link" + i,
+                        new Date(i * 1000L), FeedItem.PLAYED, feed);
+                item.setDescriptionIfLonger(titlesAndDescriptions[i][1]);
+                feed.getItems().add(item);
+            }
+            PodDBAdapter adapter = PodDBAdapter.getInstance();
+            adapter.open();
+            adapter.setCompleteFeed(feed);
+            adapter.close();
+            return feed;
+        }
+
+        private List<String> searchTitles(String query, boolean searchTitles, boolean searchDescriptions) {
+            List<String> titles = new ArrayList<>();
+            for (FeedItem item : DBReader.searchFeedItems(0, query, FeedItemFilter.unfiltered(),
+                    searchTitles, searchDescriptions)) {
+                titles.add(item.getTitle());
+            }
+            Collections.sort(titles);
+            return titles;
+        }
+
+        @Test
+        public void testSearchTitlesAndDescriptions() {
+            saveSearchFeed();
+            assertEquals(Arrays.asList("Evening news", "Morning show", "Show in the morning"),
+                    searchTitles("morning show", true, true));
+        }
+
+        @Test
+        public void testSearchTitlesOnly() {
+            saveSearchFeed();
+            assertEquals(Arrays.asList("Morning show", "Show in the morning"),
+                    searchTitles("morning show", true, false));
+        }
+
+        @Test
+        public void testSearchDescriptionsOnly() {
+            saveSearchFeed();
+            assertEquals(Collections.singletonList("Evening news"), searchTitles("morning", false, true));
+        }
+
+        @Test
+        public void testSearchExactPhrase() {
+            saveSearchFeed();
+            assertEquals(Arrays.asList("Evening news", "Morning show"),
+                    searchTitles("\"morning show\"", true, true));
+            assertEquals(Collections.singletonList("Morning show"),
+                    searchTitles("\"morning show\"", true, false));
+            assertEquals(Collections.emptyList(), searchTitles("\"show morning\"", true, true));
+        }
+
+        @Test
+        public void testSearchDefaultsToTitlesAndDescriptions() {
+            saveSearchFeed();
+            assertEquals(3, DBReader.searchFeedItems(0, "morning", FeedItemFilter.unfiltered()).size());
+        }
+
+        @Test(expected = IllegalArgumentException.class)
+        public void testSearchRequiresAField() {
+            DBReader.searchFeedItems(0, "morning", FeedItemFilter.unfiltered(), false, false);
+        }
+
     }
 
     @RunWith(ParameterizedRobolectricTestRunner.class)

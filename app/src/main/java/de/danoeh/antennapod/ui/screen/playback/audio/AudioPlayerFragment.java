@@ -39,6 +39,7 @@ import de.danoeh.antennapod.ui.screen.playback.MediaPlayerErrorDialog;
 import de.danoeh.antennapod.ui.screen.playback.PlayButton;
 import de.danoeh.antennapod.ui.screen.playback.SleepTimerDialog;
 import de.danoeh.antennapod.ui.screen.playback.TranscriptDialogFragment;
+import de.danoeh.antennapod.ui.screen.bookmarks.AddBookmarkAction;
 import de.danoeh.antennapod.ui.screen.playback.VariableSpeedDialog;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -507,6 +508,9 @@ public class AudioPlayerFragment extends Fragment implements
             if (feedItem != null) {
                 openFeed(feedItem.getFeed());
             }
+            return true;
+        } else if (itemId == R.id.add_bookmark_item) {
+            AddBookmarkAction.start(requireContext(), currentMedia);
             return true;
         }
         return false;

@@ -24,6 +24,8 @@
     <string name="inbox_label_short">Inbox</string>
     <string name="favorite_episodes_label">Favorites</string>
     <string name="favorite_episodes_label_short">Favorites</string>
+    <string name="bookmarks_label">Bookmarks</string>
+    <string name="bookmarks_label_short">Bookmarks</string>
     <string name="settings_label">Settings</string>
     <string name="downloads_label">Downloads</string>
     <string name="downloads_label_short">Downloads</string>
@@ -648,6 +650,31 @@
     <string name="search_label">Search</string>
     <string name="no_results_for_query">No results were found for \"%1$s\"</string>
     <string name="search_online">Search online</string>
+    <string name="search_in_titles">Titles</string>
+    <string name="search_in_descriptions">Descriptions</string>
+
+    <!-- Bookmarks -->
+    <string name="add_bookmark_label">Add bookmark</string>
+    <string name="add_bookmark_title">Bookmark at %1$s</string>
+    <string name="bookmark_note_hint">Short description</string>
+    <string name="bookmark_save_label">Save</string>
+    <string name="bookmark_saved">Bookmark saved</string>
+    <string name="bookmark_saved_clip_later">Bookmark saved. The audio clip is made when the episode is downloaded.</string>
+    <string name="bookmark_saved_clip_failed">Bookmark saved. The app could not make an audio clip of this episode.</string>
+    <string name="bookmark_clip_ready">Clip ready</string>
+    <string name="bookmark_clip_waiting">Clip after download</string>
+    <string name="bookmark_play_clip">Play clip</string>
+    <string name="bookmark_play_from_here">Play episode from here</string>
+    <string name="bookmark_edit_note">Edit description</string>
+    <string name="bookmark_delete_confirm">Delete this bookmark and its audio clip?</string>
+    <string name="bookmark_episode_unavailable">The episode is no longer available</string>
+    <string name="bookmark_no_player">No app found to play the clip</string>
+    <string name="bookmarks_empty_title">No bookmarks</string>
+    <string name="bookmarks_empty_message">Tap the bookmark button on the player screen to save a moment of an episode.</string>
+    <string name="bookmarks_export_label">Export bookmarks</string>
+    <string name="bookmarks_export_empty">There are no bookmarks to export</string>
+    <string name="pref_bookmark_clip_before_title">Clip length before the bookmark</string>
+    <string name="pref_bookmark_clip_after_title">Clip length after the bookmark</string>
 
     <!-- Synchronization -->
     <string name="sync_status_started">Sync started</string>
@@ -669,6 +696,8 @@
     <string name="opml_export_summary">Transfer your subscriptions to another podcast app</string>
     <string name="opml_import_summary">Import your subscriptions from another podcast app</string>
     <string name="database_export_summary">Transfer subscriptions, listened episodes and queue to AntennaPod on another device</string>
+    <string name="database_export_bookmark_clips_label">Include bookmark audio clips</string>
+    <string name="database_export_bookmark_clips_summary">Export the database and the bookmark audio clips together in one ZIP file</string>
     <string name="database_import_summary">Import AntennaPod database from another device</string>
     <string name="opml_import_label">OPML import</string>
     <string name="opml_add_podcast_label">Import podcast list (OPML)</string>

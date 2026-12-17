@@ -105,6 +105,18 @@
     </string-array>
 
 
+    <string-array name="bookmark_clip_secs_values">
+        <item>0</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>30</item>
+        <item>45</item>
+        <item>60</item>
+        <item>90</item>
+        <item>120</item>
+    </string-array>
+
     <integer-array name="seek_delta_values">
         <item>5</item>
         <item>10</item>

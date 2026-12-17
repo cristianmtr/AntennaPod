@@ -10,6 +10,7 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.ProgressBar;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -70,6 +71,8 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
     private static final String ARG_FEED = "feed";
     private static final String ARG_FEED_NAME = "feedName";
     private static final String ARG_FILTER = "filter";
+    private static final String ARG_SEARCH_TITLES = "searchTitles";
+    private static final String ARG_SEARCH_DESCRIPTIONS = "searchDescriptions";
     private static final int SEARCH_DEBOUNCE_INTERVAL = 1500;
 
     private EpisodeItemListAdapter adapter;
@@ -204,6 +207,7 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
 
         chipGroup = layout.findViewById(R.id.filter_chips);
         updateChipVisibility();
+        setupSearchFieldChips(layout.findViewById(R.id.search_field_chips));
         if (getArguments().getString(ARG_QUERY, null) != null) {
             search();
         }
@@ -401,6 +405,32 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
         chipGroup.setVisibility(chipGroup.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
 
+    private void setupSearchFieldChips(ChipGroup searchFieldChips) {
+        Chip titlesChip = addSearchFieldChip(searchFieldChips, R.string.search_in_titles, ARG_SEARCH_TITLES);
+        Chip descriptionsChip = addSearchFieldChip(searchFieldChips,
+                R.string.search_in_descriptions, ARG_SEARCH_DESCRIPTIONS);
+        CompoundButton.OnCheckedChangeListener listener = (button, isChecked) -> {
+            if (!titlesChip.isChecked() && !descriptionsChip.isChecked()) {
+                button.setChecked(true);
+                return;
+            }
+            getArguments().putBoolean(ARG_SEARCH_TITLES, titlesChip.isChecked());
+            getArguments().putBoolean(ARG_SEARCH_DESCRIPTIONS, descriptionsChip.isChecked());
+            searchWithProgressBar();
+        };
+        titlesChip.setOnCheckedChangeListener(listener);
+        descriptionsChip.setOnCheckedChangeListener(listener);
+    }
+
+    private Chip addSearchFieldChip(ChipGroup searchFieldChips, int textResource, String argument) {
+        Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_tag_chip, searchFieldChips, false);
+        chip.setId(View.generateViewId());
+        chip.setText(textResource);
+        chip.setChecked(getArguments().getBoolean(argument, true));
+        searchFieldChips.addView(chip);
+        return chip;
+    }
+
     private void addChip(String text, View.OnClickListener closeListener) {
         Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_tag_chip, chipGroup, false);
         chip.setText(text);
@@ -458,7 +488,10 @@ public class SearchFragment extends Fragment implements EpisodeItemListAdapter.O
                         emptyViewHandler.setTitle(getString(R.string.no_results_for_query, query));
                     }, error -> Log.e(TAG, Log.getStackTraceString(error)));
         }
-        disposableEpisodes = Observable.fromCallable(() -> DBReader.searchFeedItems(feed, query, activeFilter))
+        boolean searchTitles = getArguments().getBoolean(ARG_SEARCH_TITLES, true);
+        boolean searchDescriptions = getArguments().getBoolean(ARG_SEARCH_DESCRIPTIONS, true);
+        disposableEpisodes = Observable.fromCallable(() ->
+                        DBReader.searchFeedItems(feed, query, activeFilter, searchTitles, searchDescriptions))
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(results -> {

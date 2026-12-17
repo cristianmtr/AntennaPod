@@ -16,6 +16,13 @@
     </item>
 
     <item
+        android:id="@+id/add_bookmark_item"
+        android:icon="@drawable/ic_bookmark_add"
+        android:title="@string/add_bookmark_label"
+        custom:showAsAction="always">
+    </item>
+
+    <item
         android:id="@+id/disable_sleeptimer_item"
         android:icon="@drawable/ic_sleep_off"
         android:visible="false"

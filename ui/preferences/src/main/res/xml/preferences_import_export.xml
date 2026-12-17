@@ -9,6 +9,11 @@
                 search:keywords="@string/import_export_search_keywords"
                 android:title="@string/database_export_label"
                 android:summary="@string/database_export_summary"/>
+        <CheckBoxPreference
+                android:key="prefDatabaseExportBookmarkClips"
+                android:title="@string/database_export_bookmark_clips_label"
+                android:summary="@string/database_export_bookmark_clips_summary"
+                android:defaultValue="true" />
         <SwitchPreferenceCompat
                 android:key="prefAutomaticDatabaseExport"
                 android:title="@string/automatic_database_export_label"
