@@ -31,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import de.danoeh.antennapod.model.feed.Bookmark;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
@@ -55,7 +56,7 @@ public class PodDBAdapter {
 
     private static final String TAG = "PodDBAdapter";
     public static final String DATABASE_NAME = "Antennapod.db";
-    public static final int VERSION = 3110000;
+    public static final int VERSION = 3110001;
 
     /**
      * Maximum number of arguments for IN-operator.
@@ -128,6 +129,13 @@ public class PodDBAdapter {
     public static final String KEY_STATE = "state";
     public static final String KEY_PODCASTINDEX_TRANSCRIPT_URL = "podcastindex_transcript_url";
     public static final String KEY_PODCASTINDEX_TRANSCRIPT_TYPE = "podcastindex_transcript_type";
+    public static final String KEY_FEED_TITLE = "feed_title";
+    public static final String KEY_EPISODE_TITLE = "episode_title";
+    public static final String KEY_NOTE = "note";
+    public static final String KEY_CREATION_DATE = "creation_date";
+    public static final String KEY_CLIP_START = "clip_start";
+    public static final String KEY_CLIP_END = "clip_end";
+    public static final String KEY_CLIP_FILE = "clip_file";
 
     // Table names
     public static final String TABLE_NAME_FEEDS = "Feeds";
@@ -138,6 +146,7 @@ public class PodDBAdapter {
     public static final String TABLE_NAME_QUEUE = "Queue";
     public static final String TABLE_NAME_SIMPLECHAPTERS = "SimpleChapters";
     public static final String TABLE_NAME_FAVORITES = "Favorites";
+    public static final String TABLE_NAME_BOOKMARKS = "Bookmarks";
 
     // SQL Statements for creating new tables
     private static final String TABLE_PRIMARY_KEY = KEY_ID
@@ -251,6 +260,16 @@ public class PodDBAdapter {
             + TABLE_NAME_FAVORITES + "(" + KEY_ID + " INTEGER PRIMARY KEY,"
             + KEY_FEEDITEM + " INTEGER," + KEY_FEED + " INTEGER)";
 
+    static final String CREATE_TABLE_BOOKMARKS = "CREATE TABLE "
+            + TABLE_NAME_BOOKMARKS + " (" + TABLE_PRIMARY_KEY
+            + KEY_FEEDITEM + " INTEGER," + KEY_FEED_TITLE + " TEXT," + KEY_EPISODE_TITLE + " TEXT,"
+            + KEY_POSITION + " INTEGER," + KEY_NOTE + " TEXT," + KEY_CREATION_DATE + " INTEGER,"
+            + KEY_CLIP_START + " INTEGER," + KEY_CLIP_END + " INTEGER," + KEY_CLIP_FILE + " TEXT)";
+
+    static final String CREATE_INDEX_BOOKMARKS_FEEDITEM = "CREATE INDEX "
+            + TABLE_NAME_BOOKMARKS + "_" + KEY_FEEDITEM + " ON " + TABLE_NAME_BOOKMARKS + " ("
+            + KEY_FEEDITEM + ")";
+
     /**
      * All the tables in the database
      */
@@ -261,7 +280,8 @@ public class PodDBAdapter {
             TABLE_NAME_DOWNLOAD_LOG,
             TABLE_NAME_QUEUE,
             TABLE_NAME_SIMPLECHAPTERS,
-            TABLE_NAME_FAVORITES
+            TABLE_NAME_FAVORITES,
+            TABLE_NAME_BOOKMARKS
     };
 
     public static final String SELECT_KEY_ITEM_ID = "item_id";
@@ -881,6 +901,37 @@ public class PodDBAdapter {
                 + " AND " + KEY_ID + " NOT IN (SELECT " + KEY_FEEDITEM + " FROM " + TABLE_NAME_FAVORITES + ")");
     }
 
+    public void setBookmark(Bookmark bookmark) {
+        ContentValues values = new ContentValues();
+        values.put(KEY_FEEDITEM, bookmark.getFeedItemId());
+        values.put(KEY_FEED_TITLE, bookmark.getFeedTitle());
+        values.put(KEY_EPISODE_TITLE, bookmark.getEpisodeTitle());
+        values.put(KEY_POSITION, bookmark.getPosition());
+        values.put(KEY_NOTE, bookmark.getNote());
+        values.put(KEY_CREATION_DATE, bookmark.getCreationDate());
+        values.put(KEY_CLIP_START, bookmark.getClipStart());
+        values.put(KEY_CLIP_END, bookmark.getClipEnd());
+        values.put(KEY_CLIP_FILE, bookmark.getClipFile());
+        if (bookmark.getId() == 0) {
+            bookmark.setId(db.insert(TABLE_NAME_BOOKMARKS, null, values));
+        } else {
+            db.update(TABLE_NAME_BOOKMARKS, values, KEY_ID + "=?", new String[]{String.valueOf(bookmark.getId())});
+        }
+    }
+
+    public void removeBookmark(long bookmarkId) {
+        db.delete(TABLE_NAME_BOOKMARKS, KEY_ID + "=?", new String[]{String.valueOf(bookmarkId)});
+    }
+
+    public Cursor getBookmarksCursor() {
+        return db.query(TABLE_NAME_BOOKMARKS, null, null, null, null, null, KEY_CREATION_DATE + " DESC");
+    }
+
+    public Cursor getBookmarksOfFeedItemCursor(long feedItemId) {
+        return db.query(TABLE_NAME_BOOKMARKS, null, KEY_FEEDITEM + "=?",
+                new String[]{String.valueOf(feedItemId)}, null, null, KEY_POSITION + " ASC");
+    }
+
     public void removeFavoriteItems(List<FeedItem> items) {
         if (items.isEmpty()) {
             return;
@@ -1433,7 +1484,13 @@ public class PodDBAdapter {
      * beginning and the end of the string returned by the escape method.
      */
     private String[] prepareSearchQuery(String query) {
-        String[] queryWords = query.split("\\s+");
+        String trimmedQuery = query.trim();
+        String[] queryWords;
+        if (trimmedQuery.length() > 2 && trimmedQuery.startsWith("\"") && trimmedQuery.endsWith("\"")) {
+            queryWords = new String[] {trimmedQuery.substring(1, trimmedQuery.length() - 1)};
+        } else {
+            queryWords = query.split("\\s+");
+        }
         for (int i = 0; i < queryWords.length; ++i) {
             StringBuilder builder = new StringBuilder();
             DatabaseUtils.appendEscapedSQLString(builder, queryWords[i]);
@@ -1452,6 +1509,14 @@ public class PodDBAdapter {
      * @return A cursor with all search results in SEL_FI_EXTRA selection.
      */
     public Cursor searchItems(long feedID, String searchQuery, FeedItemFilter filter) {
+        return searchItems(feedID, searchQuery, filter, true, true);
+    }
+
+    public Cursor searchItems(long feedID, String searchQuery, FeedItemFilter filter,
+                              boolean searchTitles, boolean searchDescriptions) {
+        if (!searchTitles && !searchDescriptions) {
+            throw new IllegalArgumentException("Must search in titles or descriptions");
+        }
         final String[] queryWords = prepareSearchQuery(searchQuery);
 
         String queryFeedId;
@@ -1475,12 +1540,14 @@ public class PodDBAdapter {
         StringBuilder sb = new StringBuilder(queryStart);
 
         for (int i = 0; i < queryWords.length; i++) {
-            sb
-                    .append("(")
-                    .append(KEY_DESCRIPTION + " LIKE '%").append(queryWords[i])
-                    .append("%' OR ")
-                    .append(KEY_TITLE).append(" LIKE '%").append(queryWords[i])
-                    .append("%') ");
+            List<String> conditions = new ArrayList<>();
+            if (searchDescriptions) {
+                conditions.add(KEY_DESCRIPTION + " LIKE '%" + queryWords[i] + "%'");
+            }
+            if (searchTitles) {
+                conditions.add(KEY_TITLE + " LIKE '%" + queryWords[i] + "%'");
+            }
+            sb.append("(").append(TextUtils.join(" OR ", conditions)).append(") ");
 
             if (i != queryWords.length - 1) {
                 sb.append("AND ");
@@ -1600,6 +1667,7 @@ public class PodDBAdapter {
             db.execSQL(CREATE_TABLE_QUEUE);
             db.execSQL(CREATE_TABLE_SIMPLECHAPTERS);
             db.execSQL(CREATE_TABLE_FAVORITES);
+            db.execSQL(CREATE_TABLE_BOOKMARKS);
 
             db.execSQL(CREATE_INDEX_FEEDITEMS_FEED);
             db.execSQL(CREATE_INDEX_FEEDITEMS_PUBDATE);
@@ -1607,6 +1675,7 @@ public class PodDBAdapter {
             db.execSQL(CREATE_INDEX_FEEDMEDIA_FEEDITEM);
             db.execSQL(CREATE_INDEX_QUEUE_FEEDITEM);
             db.execSQL(CREATE_INDEX_SIMPLECHAPTERS_FEEDITEM);
+            db.execSQL(CREATE_INDEX_BOOKMARKS_FEEDITEM);
         }
 
         @Override

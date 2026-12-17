@@ -27,6 +27,8 @@ public class PlaybackPreferencesFragment extends AnimatedPreferenceFragment {
 
         setupPlaybackScreen();
         buildSmartMarkAsPlayedPreference();
+        buildBookmarkClipPreference(UserPreferences.PREF_BOOKMARK_CLIP_BEFORE_SECS);
+        buildBookmarkClipPreference(UserPreferences.PREF_BOOKMARK_CLIP_AFTER_SECS);
     }
 
     @Override
@@ -91,6 +93,18 @@ public class PlaybackPreferencesFragment extends AnimatedPreferenceFragment {
 
         }
         return result;
+    }
+
+    private void buildBookmarkClipPreference(String key) {
+        final Resources res = getActivity().getResources();
+        ListPreference pref = findPreference(key);
+        String[] values = res.getStringArray(R.array.bookmark_clip_secs_values);
+        String[] entries = new String[values.length];
+        for (int i = 0; i < values.length; i++) {
+            int seconds = Integer.parseInt(values[i]);
+            entries[i] = res.getQuantityString(R.plurals.time_seconds_quantified, seconds, seconds);
+        }
+        pref.setEntries(entries);
     }
 
     private void buildSmartMarkAsPlayedPreference() {

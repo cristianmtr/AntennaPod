@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import de.danoeh.antennapod.model.feed.Bookmark;
 import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedCounter;
@@ -25,6 +26,7 @@ import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.model.feed.SortOrder;
 import de.danoeh.antennapod.model.feed.SubscriptionsFilter;
 import de.danoeh.antennapod.model.download.DownloadResult;
+import de.danoeh.antennapod.storage.database.mapper.BookmarkCursor;
 import de.danoeh.antennapod.storage.database.mapper.ChapterCursor;
 import de.danoeh.antennapod.storage.database.mapper.DownloadResultCursor;
 import de.danoeh.antennapod.storage.database.mapper.FeedCursor;
@@ -815,15 +817,50 @@ public final class DBReader {
 
     public static synchronized List<FeedItem> searchFeedItems(final long feedId, final String query,
                                                   FeedItemFilter filter) {
+        return searchFeedItems(feedId, query, filter, true, true);
+    }
+
+    public static synchronized List<FeedItem> searchFeedItems(final long feedId, final String query,
+                                                  FeedItemFilter filter, boolean searchTitles,
+                                                  boolean searchDescriptions) {
         PodDBAdapter adapter = PodDBAdapter.getInstance();
         adapter.open();
-        try (FeedItemCursor searchResult = new FeedItemCursor(adapter.searchItems(feedId, query, filter))) {
+        try (FeedItemCursor searchResult = new FeedItemCursor(
+                adapter.searchItems(feedId, query, filter, searchTitles, searchDescriptions))) {
             List<FeedItem> items = extractItemlistFromCursor(searchResult);
             loadFeedDataOfFeedItemList(items);
             return items;
         } finally {
             adapter.close();
         }
+    }
+
+    public static synchronized List<Bookmark> getBookmarks() {
+        PodDBAdapter adapter = PodDBAdapter.getInstance();
+        adapter.open();
+        try (BookmarkCursor cursor = new BookmarkCursor(adapter.getBookmarksCursor())) {
+            return extractBookmarksFromCursor(cursor);
+        } finally {
+            adapter.close();
+        }
+    }
+
+    public static synchronized List<Bookmark> getBookmarksOfFeedItem(long feedItemId) {
+        PodDBAdapter adapter = PodDBAdapter.getInstance();
+        adapter.open();
+        try (BookmarkCursor cursor = new BookmarkCursor(adapter.getBookmarksOfFeedItemCursor(feedItemId))) {
+            return extractBookmarksFromCursor(cursor);
+        } finally {
+            adapter.close();
+        }
+    }
+
+    private static List<Bookmark> extractBookmarksFromCursor(BookmarkCursor cursor) {
+        List<Bookmark> bookmarks = new ArrayList<>();
+        while (cursor.moveToNext()) {
+            bookmarks.add(cursor.getBookmark());
+        }
+        return bookmarks;
     }
 
     public static synchronized List<Feed> searchFeeds(final String query, FeedItemFilter filter) {

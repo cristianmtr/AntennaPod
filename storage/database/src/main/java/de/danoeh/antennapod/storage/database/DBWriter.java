@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.google.common.util.concurrent.Futures;
+import de.danoeh.antennapod.event.BookmarksChangedEvent;
 import de.danoeh.antennapod.event.DownloadLogEvent;
 
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
@@ -44,6 +45,7 @@ import de.danoeh.antennapod.event.FeedEvent;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.model.download.DownloadResult;
+import de.danoeh.antennapod.model.feed.Bookmark;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
@@ -542,6 +544,30 @@ public class DBWriter {
             adapter.addFavoriteItems(items);
             adapter.close();
             EventBus.getDefault().post(new FeedItemEvent(items, false));
+        });
+    }
+
+    public static Future<?> setBookmark(final Bookmark bookmark) {
+        return runOnDbThread(() -> {
+            final PodDBAdapter adapter = PodDBAdapter.getInstance().open();
+            adapter.setBookmark(bookmark);
+            adapter.close();
+            EventBus.getDefault().post(new BookmarksChangedEvent());
+        });
+    }
+
+    public static Future<?> deleteBookmark(final Bookmark bookmark) {
+        return runOnDbThread(() -> {
+            if (bookmark.getClipFile() != null) {
+                File clip = new File(bookmark.getClipFile());
+                if (clip.exists() && !clip.delete()) {
+                    Log.w(TAG, "Could not delete bookmark clip " + clip);
+                }
+            }
+            final PodDBAdapter adapter = PodDBAdapter.getInstance().open();
+            adapter.removeBookmark(bookmark.getId());
+            adapter.close();
+            EventBus.getDefault().post(new BookmarksChangedEvent());
         });
     }
 

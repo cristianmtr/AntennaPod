@@ -87,6 +87,9 @@ public abstract class UserPreferences {
     public static final String PREF_AUTO_DELETE = "prefAutoDelete";
     private static final String PREF_AUTO_DELETE_LOCAL = "prefAutoDeleteLocal";
     public static final String PREF_SMART_MARK_AS_PLAYED_SECS = "prefSmartMarkAsPlayedSecs";
+    public static final String PREF_BOOKMARK_CLIP_BEFORE_SECS = "prefBookmarkClipBeforeSecs";
+    public static final String PREF_BOOKMARK_CLIP_AFTER_SECS = "prefBookmarkClipAfterSecs";
+    public static final String PREF_DATABASE_EXPORT_BOOKMARK_CLIPS = "prefDatabaseExportBookmarkClips";
     private static final String PREF_PLAYBACK_SPEED_ARRAY = "prefPlaybackSpeedArray";
     public static final String PREF_PAUSE_PLAYBACK_FOR_FOCUS_LOSS = "prefPauseForFocusLoss";
     private static final String PREF_TIME_RESPECTS_SPEED = "prefPlaybackTimeRespectsSpeed";
@@ -432,6 +435,18 @@ public abstract class UserPreferences {
 
     public static int getSmartMarkAsPlayedSecs() {
         return Integer.parseInt(prefs.getString(PREF_SMART_MARK_AS_PLAYED_SECS, "30"));
+    }
+
+    public static int getBookmarkClipBeforeSecs() {
+        return Integer.parseInt(prefs.getString(PREF_BOOKMARK_CLIP_BEFORE_SECS, "30"));
+    }
+
+    public static int getBookmarkClipAfterSecs() {
+        return Integer.parseInt(prefs.getString(PREF_BOOKMARK_CLIP_AFTER_SECS, "30"));
+    }
+
+    public static boolean shouldExportBookmarkClips() {
+        return prefs.getBoolean(PREF_DATABASE_EXPORT_BOOKMARK_CLIPS, true);
     }
 
     public static boolean shouldDeleteRemoveFromQueue() {

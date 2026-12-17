@@ -70,6 +70,8 @@ public class ImportExportPreferencesFragment extends AnimatedPreferenceFragment 
     private static final String CONTENT_TYPE_HTML = "text/html";
     private static final String DEFAULT_FAVORITES_OUTPUT_NAME = "antennapod-favorites-%s.html";
     private static final String DATABASE_EXPORT_FILENAME = "AntennaPodBackup-%s.db";
+    private static final String DATABASE_WITH_CLIPS_EXPORT_FILENAME = "AntennaPodBackup-%s.zip";
+    private static final String CONTENT_TYPE_ZIP = "application/zip";
 
     private final ActivityResultLauncher<Intent> chooseOpmlExportPathLauncher =
             registerForActivityResult(new StartActivityForResult(),
@@ -84,6 +86,9 @@ public class ImportExportPreferencesFragment extends AnimatedPreferenceFragment 
             registerForActivityResult(new StartActivityForResult(), this::restoreDatabaseResult);
     private final ActivityResultLauncher<String> backupDatabaseLauncher =
             registerForActivityResult(new BackupDatabase(), this::backupDatabaseResult);
+    private final ActivityResultLauncher<String> backupDatabaseWithClipsLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument(CONTENT_TYPE_ZIP),
+                    this::backupDatabaseWithClipsResult);
     private final ActivityResultLauncher<String> chooseOpmlImportPathLauncher =
             registerForActivityResult(new GetContent(), uri -> {
                 if (uri != null) {
@@ -151,7 +156,12 @@ public class ImportExportPreferencesFragment extends AnimatedPreferenceFragment 
         findPreference(PREF_DATABASE_EXPORT).setOnPreferenceClickListener(
                 preference -> {
                     try {
-                        backupDatabaseLauncher.launch(dateStampFilename(DATABASE_EXPORT_FILENAME));
+                        if (UserPreferences.shouldExportBookmarkClips()) {
+                            backupDatabaseWithClipsLauncher.launch(
+                                    dateStampFilename(DATABASE_WITH_CLIPS_EXPORT_FILENAME));
+                        } else {
+                            backupDatabaseLauncher.launch(dateStampFilename(DATABASE_EXPORT_FILENAME));
+                        }
                     } catch (ActivityNotFoundException e) {
                         Snackbar.make(getView(), R.string.unable_to_start_system_file_manager, Snackbar.LENGTH_LONG)
                                 .show();
@@ -278,6 +288,20 @@ public class ImportExportPreferencesFragment extends AnimatedPreferenceFragment 
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(() -> {
                     showExportSuccessSnackbar(uri, "application/x-sqlite3");
+                    progressDialog.dismiss();
+                }, this::showExportErrorDialog);
+    }
+
+    private void backupDatabaseWithClipsResult(final Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        progressDialog.show();
+        disposable = Completable.fromAction(() -> DatabaseExporter.exportWithBookmarkClipsToDocument(uri, getContext()))
+                .subscribeOn(Schedulers.computation())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(() -> {
+                    showExportSuccessSnackbar(uri, CONTENT_TYPE_ZIP);
                     progressDialog.dismiss();
                 }, this::showExportErrorDialog);
     }

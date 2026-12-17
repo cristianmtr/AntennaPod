@@ -33,6 +33,14 @@
         android:layout_marginRight="0dp"
         android:visibility="gone" />
 
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/search_field_chips"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/filter_chips"
+        android:layout_marginLeft="10dp"
+        android:layout_marginRight="0dp" />
+
     <ProgressBar
         android:id="@+id/progressBar"
         android:layout_width="wrap_content"
@@ -46,7 +54,7 @@
         android:id="@+id/recyclerViewFeeds"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/filter_chips"
+        android:layout_below="@id/search_field_chips"
         android:paddingLeft="12dp"
         android:paddingRight="12dp"
         android:clipToPadding="false" />

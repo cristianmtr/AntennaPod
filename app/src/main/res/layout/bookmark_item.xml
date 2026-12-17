@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="@dimen/listitem_threeline_verticalpadding">
+
+    <TextView
+        android:id="@+id/txtvPodcast"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
+        tools:text="Podcast title" />
+
+    <TextView
+        android:id="@+id/txtvEpisode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        style="@style/AntennaPod.TextView.ListItemPrimaryTitle"
+        tools:text="Episode title" />
+
+    <TextView
+        android:id="@+id/txtvNote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textAppearance="?android:attr/textAppearanceMedium"
+        tools:text="The part about the lighthouse" />
+
+    <TextView
+        android:id="@+id/txtvDetails"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
+        tools:text="12:34 · Clip ready" />
+
+</LinearLayout>

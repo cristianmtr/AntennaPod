@@ -59,6 +59,23 @@
                 android:summary="@string/pref_hardware_previous_button_summary"/>
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/bookmarks_label">
+        <de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference
+                android:defaultValue="30"
+                android:entries="@array/bookmark_clip_secs_values"
+                android:entryValues="@array/bookmark_clip_secs_values"
+                android:key="prefBookmarkClipBeforeSecs"
+                android:summary="%s"
+                android:title="@string/pref_bookmark_clip_before_title"/>
+        <de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference
+                android:defaultValue="30"
+                android:entries="@array/bookmark_clip_secs_values"
+                android:entryValues="@array/bookmark_clip_secs_values"
+                android:key="prefBookmarkClipAfterSecs"
+                android:summary="%s"
+                android:title="@string/pref_bookmark_clip_after_title"/>
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/queue_label">
         <de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference
                 android:defaultValue="BACK"
