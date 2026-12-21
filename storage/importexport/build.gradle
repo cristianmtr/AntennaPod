@@ -16,6 +16,7 @@ dependencies {
     implementation project(':ui:notifications')
     implementation project(':model')
     implementation project(':net:download:service-interface')
+    implementation project(':net:common')
 
     annotationProcessor libs.androidx.annotation
     implementation libs.androidx.core
@@ -23,6 +24,7 @@ dependencies {
     implementation libs.androidx.work.runtime
 
     implementation libs.commons.io
+    implementation libs.okhttp
     implementation libs.rxandroid
     implementation libs.rxjava
     implementation libs.eventbus

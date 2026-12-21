@@ -65,8 +65,8 @@ public class BookmarksExporterTest {
         StringWriter writer = new StringWriter();
         BookmarksExporter.writeCsv(Collections.singletonList(bookmark), writer);
         String[] lines = writer.toString().split("\r\n");
-        assertEquals("created,podcast,episode,position,note,clip", lines[0]);
-        assertTrue(lines[1].endsWith(",\"Podcast, the\",Episode,0:01:01,good part,"));
+        assertEquals("created,podcast,episode,position,note,transcript,clip", lines[0]);
+        assertTrue(lines[1].endsWith(",\"Podcast, the\",Episode,0:01:01,good part,,"));
     }
 
     @Test

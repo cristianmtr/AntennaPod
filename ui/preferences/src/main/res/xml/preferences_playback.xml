@@ -76,6 +76,18 @@
                 android:title="@string/pref_bookmark_clip_after_title"/>
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/bookmark_transcription_label">
+        <Preference
+                android:key="prefOpenAiApiKey"
+                android:title="@string/pref_openai_api_key_title"/>
+        <Preference
+                android:key="prefKarakeepUrl"
+                android:title="@string/pref_karakeep_url_title"/>
+        <Preference
+                android:key="prefKarakeepApiKey"
+                android:title="@string/pref_karakeep_api_key_title"/>
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/queue_label">
         <de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference
                 android:defaultValue="BACK"

@@ -33,6 +33,7 @@ import de.danoeh.antennapod.playback.service.PlaybackServiceStarter;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.importexport.bookmarks.BookmarkClipCreator;
+import de.danoeh.antennapod.storage.importexport.bookmarks.BookmarkTranscriber;
 import de.danoeh.antennapod.storage.importexport.bookmarks.BookmarksExporter;
 import de.danoeh.antennapod.ui.common.EmptyViewHandler;
 import de.danoeh.antennapod.ui.common.LiftOnScrollListener;
@@ -62,6 +63,7 @@ public class BookmarksFragment extends Fragment implements MaterialToolbar.OnMen
     private BookmarksAdapter adapter;
     private ProgressBar progressBar;
     private Disposable disposable;
+    private Disposable transcriptionDisposable;
     private List<Bookmark> bookmarks = new ArrayList<>();
     private boolean displayUpArrow;
 
@@ -116,6 +118,9 @@ public class BookmarksFragment extends Fragment implements MaterialToolbar.OnMen
     public void onStart() {
         super.onStart();
         loadItems();
+        transcriptionDisposable = Completable.fromAction(BookmarkTranscriber::processAllQuietly)
+                .subscribeOn(Schedulers.io())
+                .subscribe(() -> { }, error -> Log.e(TAG, Log.getStackTraceString(error)));
     }
 
     @Override
@@ -123,6 +128,9 @@ public class BookmarksFragment extends Fragment implements MaterialToolbar.OnMen
         super.onStop();
         if (disposable != null) {
             disposable.dispose();
+        }
+        if (transcriptionDisposable != null) {
+            transcriptionDisposable.dispose();
         }
     }
 

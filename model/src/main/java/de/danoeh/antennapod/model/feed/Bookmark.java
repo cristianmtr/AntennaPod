@@ -14,9 +14,14 @@ public class Bookmark {
     private long clipEnd;
     @Nullable
     private String clipFile;
+    @Nullable
+    private String transcript;
+    @Nullable
+    private String karakeepId;
 
     public Bookmark(long id, long feedItemId, String feedTitle, String episodeTitle, long position, String note,
-                    long creationDate, long clipStart, long clipEnd, @Nullable String clipFile) {
+                    long creationDate, long clipStart, long clipEnd, @Nullable String clipFile,
+                    @Nullable String transcript, @Nullable String karakeepId) {
         this.id = id;
         this.feedItemId = feedItemId;
         this.feedTitle = feedTitle;
@@ -27,6 +32,8 @@ public class Bookmark {
         this.clipStart = clipStart;
         this.clipEnd = clipEnd;
         this.clipFile = clipFile;
+        this.transcript = transcript;
+        this.karakeepId = karakeepId;
     }
 
     public static Bookmark atPosition(long feedItemId, String feedTitle, String episodeTitle,
@@ -38,7 +45,7 @@ public class Bookmark {
             clipEnd = Math.min(clipEnd, duration);
         }
         return new Bookmark(0, feedItemId, feedTitle, episodeTitle, position, note,
-                creationDate, clipStart, clipEnd, null);
+                creationDate, clipStart, clipEnd, null, null, null);
     }
 
     public long getId() {
@@ -96,5 +103,23 @@ public class Bookmark {
 
     public boolean hasClip() {
         return clipFile != null;
+    }
+
+    @Nullable
+    public String getTranscript() {
+        return transcript;
+    }
+
+    public void setTranscript(@Nullable String transcript) {
+        this.transcript = transcript;
+    }
+
+    @Nullable
+    public String getKarakeepId() {
+        return karakeepId;
+    }
+
+    public void setKarakeepId(@Nullable String karakeepId) {
+        this.karakeepId = karakeepId;
     }
 }

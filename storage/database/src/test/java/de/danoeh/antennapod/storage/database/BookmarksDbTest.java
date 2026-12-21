@@ -18,6 +18,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
@@ -87,6 +88,37 @@ public class BookmarksDbTest {
         assertEquals(1, bookmarks.size());
         assertEquals("new", bookmarks.get(0).getNote());
         assertEquals("/clips/bookmark_1.mp3", bookmarks.get(0).getClipFile());
+    }
+
+    @Test
+    public void testTranscriptAndKarakeepId() throws Exception {
+        Bookmark bookmark = Bookmark.atPosition(7, "P", "E", 10_000, 0, 30, 30, "note", 1);
+        DBWriter.setBookmark(bookmark).get();
+        assertNull(DBReader.getBookmarks().get(0).getTranscript());
+        bookmark.setTranscript("Hello world");
+        bookmark.setKarakeepId("abc123");
+        DBWriter.setBookmark(bookmark).get();
+
+        Bookmark loaded = DBReader.getBookmarks().get(0);
+        assertEquals("Hello world", loaded.getTranscript());
+        assertEquals("abc123", loaded.getKarakeepId());
+    }
+
+    @Test
+    public void testUpgradeAddsTranscriptColumns() {
+        SQLiteDatabase db = SQLiteDatabase.create(null);
+        db.execSQL("CREATE TABLE Bookmarks (id INTEGER PRIMARY KEY AUTOINCREMENT, feeditem INTEGER,"
+                + " feed_title TEXT, episode_title TEXT, position INTEGER, note TEXT, creation_date INTEGER,"
+                + " clip_start INTEGER, clip_end INTEGER, clip_file TEXT)");
+        db.execSQL("INSERT INTO Bookmarks (feeditem, note) VALUES (7, 'kept')");
+        DBUpgrader.upgrade(db, 3110001, PodDBAdapter.VERSION);
+        try (Cursor cursor = db.rawQuery("SELECT note, transcript, karakeep_id FROM Bookmarks", null)) {
+            assertTrue(cursor.moveToNext());
+            assertEquals("kept", cursor.getString(0));
+            assertTrue(cursor.isNull(1));
+            assertTrue(cursor.isNull(2));
+        }
+        db.close();
     }
 
     @Test

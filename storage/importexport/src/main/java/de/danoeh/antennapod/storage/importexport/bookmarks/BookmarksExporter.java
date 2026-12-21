@@ -52,7 +52,7 @@ public final class BookmarksExporter {
 
     static void writeCsv(List<Bookmark> bookmarks, Writer writer) throws IOException {
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
-        writer.write("created,podcast,episode,position,note,clip\r\n");
+        writer.write("created,podcast,episode,position,note,transcript,clip\r\n");
         for (int i = 0; i < bookmarks.size(); i++) {
             Bookmark bookmark = bookmarks.get(i);
             String clipPath = getClipPath(bookmark, i);
@@ -61,6 +61,7 @@ public final class BookmarksExporter {
                     + escapeCsv(bookmark.getEpisodeTitle()) + ","
                     + escapeCsv(formatPosition(bookmark.getPosition())) + ","
                     + escapeCsv(bookmark.getNote()) + ","
+                    + escapeCsv(bookmark.getTranscript()) + ","
                     + escapeCsv(clipPath) + "\r\n");
         }
     }

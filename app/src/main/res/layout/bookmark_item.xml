@@ -36,6 +36,17 @@
         tools:text="The part about the lighthouse" />
 
     <TextView
+        android:id="@+id/txtvTranscript"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:textStyle="italic"
+        style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
+        tools:text="And then the keeper climbed the stairs one last time" />
+
+    <TextView
         android:id="@+id/txtvDetails"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

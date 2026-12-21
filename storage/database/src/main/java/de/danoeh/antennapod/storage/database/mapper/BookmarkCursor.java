@@ -17,6 +17,8 @@ public class BookmarkCursor extends CursorWrapper {
     private final int indexClipStart;
     private final int indexClipEnd;
     private final int indexClipFile;
+    private final int indexTranscript;
+    private final int indexKarakeepId;
 
     public BookmarkCursor(Cursor cursor) {
         super(cursor);
@@ -30,6 +32,8 @@ public class BookmarkCursor extends CursorWrapper {
         indexClipStart = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_CLIP_START);
         indexClipEnd = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_CLIP_END);
         indexClipFile = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_CLIP_FILE);
+        indexTranscript = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_TRANSCRIPT);
+        indexKarakeepId = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_KARAKEEP_ID);
     }
 
     @NonNull
@@ -44,6 +48,8 @@ public class BookmarkCursor extends CursorWrapper {
                 getLong(indexCreationDate),
                 getLong(indexClipStart),
                 getLong(indexClipEnd),
-                getString(indexClipFile));
+                getString(indexClipFile),
+                getString(indexTranscript),
+                getString(indexKarakeepId));
     }
 }

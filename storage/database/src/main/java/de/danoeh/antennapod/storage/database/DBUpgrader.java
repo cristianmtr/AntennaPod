@@ -358,6 +358,11 @@ class DBUpgrader {
         if (oldVersion < 3110001) {
             db.execSQL(PodDBAdapter.CREATE_TABLE_BOOKMARKS);
             db.execSQL(PodDBAdapter.CREATE_INDEX_BOOKMARKS_FEEDITEM);
+        } else if (oldVersion < 3110002) {
+            db.execSQL("ALTER TABLE " + PodDBAdapter.TABLE_NAME_BOOKMARKS
+                    + " ADD COLUMN " + PodDBAdapter.KEY_TRANSCRIPT + " TEXT");
+            db.execSQL("ALTER TABLE " + PodDBAdapter.TABLE_NAME_BOOKMARKS
+                    + " ADD COLUMN " + PodDBAdapter.KEY_KARAKEEP_ID + " TEXT");
         }
     }
 

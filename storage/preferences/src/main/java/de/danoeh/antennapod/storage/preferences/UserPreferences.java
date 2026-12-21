@@ -90,6 +90,9 @@ public abstract class UserPreferences {
     public static final String PREF_BOOKMARK_CLIP_BEFORE_SECS = "prefBookmarkClipBeforeSecs";
     public static final String PREF_BOOKMARK_CLIP_AFTER_SECS = "prefBookmarkClipAfterSecs";
     public static final String PREF_DATABASE_EXPORT_BOOKMARK_CLIPS = "prefDatabaseExportBookmarkClips";
+    public static final String PREF_OPENAI_API_KEY = "prefOpenAiApiKey";
+    public static final String PREF_KARAKEEP_URL = "prefKarakeepUrl";
+    public static final String PREF_KARAKEEP_API_KEY = "prefKarakeepApiKey";
     private static final String PREF_PLAYBACK_SPEED_ARRAY = "prefPlaybackSpeedArray";
     public static final String PREF_PAUSE_PLAYBACK_FOR_FOCUS_LOSS = "prefPauseForFocusLoss";
     private static final String PREF_TIME_RESPECTS_SPEED = "prefPlaybackTimeRespectsSpeed";
@@ -447,6 +450,18 @@ public abstract class UserPreferences {
 
     public static boolean shouldExportBookmarkClips() {
         return prefs.getBoolean(PREF_DATABASE_EXPORT_BOOKMARK_CLIPS, true);
+    }
+
+    public static String getOpenAiApiKey() {
+        return prefs.getString(PREF_OPENAI_API_KEY, "").trim();
+    }
+
+    public static String getKarakeepUrl() {
+        return prefs.getString(PREF_KARAKEEP_URL, "").trim();
+    }
+
+    public static String getKarakeepApiKey() {
+        return prefs.getString(PREF_KARAKEEP_API_KEY, "").trim();
     }
 
     public static boolean shouldDeleteRemoveFromQueue() {

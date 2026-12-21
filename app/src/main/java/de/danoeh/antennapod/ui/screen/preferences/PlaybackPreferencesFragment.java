@@ -1,13 +1,20 @@
 package de.danoeh.antennapod.ui.screen.preferences;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.EditText;
 import androidx.annotation.NonNull;
 import androidx.collection.ArrayMap;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.preferences.screen.AnimatedPreferenceFragment;
@@ -29,6 +36,49 @@ public class PlaybackPreferencesFragment extends AnimatedPreferenceFragment {
         buildSmartMarkAsPlayedPreference();
         buildBookmarkClipPreference(UserPreferences.PREF_BOOKMARK_CLIP_BEFORE_SECS);
         buildBookmarkClipPreference(UserPreferences.PREF_BOOKMARK_CLIP_AFTER_SECS);
+        buildTextPreference(UserPreferences.PREF_OPENAI_API_KEY, true, null);
+        buildTextPreference(UserPreferences.PREF_KARAKEEP_URL, false, getString(R.string.pref_karakeep_url_hint));
+        buildTextPreference(UserPreferences.PREF_KARAKEEP_API_KEY, true, null);
+    }
+
+    private void buildTextPreference(String key, boolean isSecret, String hint) {
+        Preference pref = findPreference(key);
+        SharedPreferences prefs = getPreferenceManager().getSharedPreferences();
+        updateTextPreferenceSummary(pref, prefs.getString(key, ""), isSecret);
+        pref.setOnPreferenceClickListener(preference -> {
+            View content = LayoutInflater.from(requireContext()).inflate(R.layout.preference_text_input_dialog, null);
+            TextInputLayout inputLayout = content.findViewById(R.id.textInputLayout);
+            EditText input = content.findViewById(R.id.textInput);
+            inputLayout.setHint(hint);
+            if (isSecret) {
+                input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                inputLayout.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+            } else {
+                input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+            }
+            input.setText(prefs.getString(key, ""));
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(pref.getTitle())
+                    .setView(content)
+                    .setPositiveButton(R.string.confirm_label, (dialog, which) -> {
+                        String value = input.getText().toString().trim();
+                        prefs.edit().putString(key, value).apply();
+                        updateTextPreferenceSummary(pref, value, isSecret);
+                    })
+                    .setNegativeButton(R.string.cancel_label, null)
+                    .show();
+            return true;
+        });
+    }
+
+    private void updateTextPreferenceSummary(Preference pref, String value, boolean isSecret) {
+        if (value.isEmpty()) {
+            pref.setSummary(R.string.pref_value_not_set);
+        } else if (isSecret) {
+            pref.setSummary(R.string.pref_value_set);
+        } else {
+            pref.setSummary(value);
+        }
     }
 
     @Override

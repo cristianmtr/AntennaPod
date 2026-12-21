@@ -675,6 +675,17 @@
     <string name="bookmarks_export_empty">There are no bookmarks to export</string>
     <string name="pref_bookmark_clip_before_title">Clip length before the bookmark</string>
     <string name="pref_bookmark_clip_after_title">Clip length after the bookmark</string>
+    <string name="bookmark_transcription_label">Bookmark transcription</string>
+    <string name="pref_openai_api_key_title">OpenAI API key</string>
+    <string name="pref_karakeep_url_title">Karakeep server address</string>
+    <string name="pref_karakeep_url_hint">https://karakeep.example.com</string>
+    <string name="pref_karakeep_api_key_title">Karakeep API key</string>
+    <string name="pref_value_not_set">Not set</string>
+    <string name="pref_value_set">Set</string>
+    <string name="bookmark_saved_with_transcript">Bookmark saved with transcript</string>
+    <string name="bookmark_saved_to_karakeep">Bookmark saved. The transcript is in Karakeep.</string>
+    <string name="bookmark_transcription_failed">Bookmark saved. The transcription failed: %1$s</string>
+    <string name="bookmark_in_karakeep">In Karakeep</string>
 
     <!-- Synchronization -->
     <string name="sync_status_started">Sync started</string>

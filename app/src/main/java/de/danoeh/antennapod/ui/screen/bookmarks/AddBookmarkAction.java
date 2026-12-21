@@ -9,12 +9,15 @@ import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.playback.service.PlaybackController;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.importexport.bookmarks.BookmarkClipCreator;
+import de.danoeh.antennapod.storage.importexport.bookmarks.BookmarkTranscriber;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.common.Converter;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import org.greenrobot.eventbus.EventBus;
+
+import java.io.IOException;
 
 public final class AddBookmarkAction {
     private static final String TAG = "AddBookmarkAction";
@@ -42,17 +45,26 @@ public final class AddBookmarkAction {
                 UserPreferences.getBookmarkClipAfterSecs(), note, System.currentTimeMillis());
         Single.fromCallable(() -> {
             DBWriter.setBookmark(bookmark).get();
-            return BookmarkClipCreator.createClip(bookmark, media);
+            if (!BookmarkClipCreator.createClip(bookmark, media)) {
+                return context.getString(media.isDownloaded()
+                        ? R.string.bookmark_saved_clip_failed : R.string.bookmark_saved_clip_later);
+            }
+            try {
+                BookmarkTranscriber.process(bookmark);
+            } catch (IOException e) {
+                Log.e(TAG, Log.getStackTraceString(e));
+                return context.getString(R.string.bookmark_transcription_failed, e.getMessage());
+            }
+            if (bookmark.getKarakeepId() != null) {
+                return context.getString(R.string.bookmark_saved_to_karakeep);
+            } else if (bookmark.getTranscript() != null) {
+                return context.getString(R.string.bookmark_saved_with_transcript);
+            }
+            return context.getString(R.string.bookmark_saved);
         })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(hasClip -> {
-                    int message = R.string.bookmark_saved;
-                    if (!hasClip) {
-                        message = media.isDownloaded()
-                                ? R.string.bookmark_saved_clip_failed : R.string.bookmark_saved_clip_later;
-                    }
-                    EventBus.getDefault().post(new MessageEvent(context.getString(message)));
-                }, error -> Log.e(TAG, Log.getStackTraceString(error)));
+                .subscribe(message -> EventBus.getDefault().post(new MessageEvent(message)),
+                        error -> Log.e(TAG, Log.getStackTraceString(error)));
     }
 }

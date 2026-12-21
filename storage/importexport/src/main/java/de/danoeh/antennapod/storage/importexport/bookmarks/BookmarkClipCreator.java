@@ -57,7 +57,9 @@ public final class BookmarkClipCreator {
         FeedItem item = DBReader.getFeedItem(feedItemId);
         FeedMedia media = item != null ? item.getMedia() : null;
         for (Bookmark bookmark : bookmarks) {
-            createClip(bookmark, media);
+            if (createClip(bookmark, media)) {
+                BookmarkTranscriber.processQuietly(bookmark);
+            }
         }
     }
 

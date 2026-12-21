@@ -56,7 +56,7 @@ public class PodDBAdapter {
 
     private static final String TAG = "PodDBAdapter";
     public static final String DATABASE_NAME = "Antennapod.db";
-    public static final int VERSION = 3110001;
+    public static final int VERSION = 3110002;
 
     /**
      * Maximum number of arguments for IN-operator.
@@ -136,6 +136,8 @@ public class PodDBAdapter {
     public static final String KEY_CLIP_START = "clip_start";
     public static final String KEY_CLIP_END = "clip_end";
     public static final String KEY_CLIP_FILE = "clip_file";
+    public static final String KEY_TRANSCRIPT = "transcript";
+    public static final String KEY_KARAKEEP_ID = "karakeep_id";
 
     // Table names
     public static final String TABLE_NAME_FEEDS = "Feeds";
@@ -264,7 +266,8 @@ public class PodDBAdapter {
             + TABLE_NAME_BOOKMARKS + " (" + TABLE_PRIMARY_KEY
             + KEY_FEEDITEM + " INTEGER," + KEY_FEED_TITLE + " TEXT," + KEY_EPISODE_TITLE + " TEXT,"
             + KEY_POSITION + " INTEGER," + KEY_NOTE + " TEXT," + KEY_CREATION_DATE + " INTEGER,"
-            + KEY_CLIP_START + " INTEGER," + KEY_CLIP_END + " INTEGER," + KEY_CLIP_FILE + " TEXT)";
+            + KEY_CLIP_START + " INTEGER," + KEY_CLIP_END + " INTEGER," + KEY_CLIP_FILE + " TEXT,"
+            + KEY_TRANSCRIPT + " TEXT," + KEY_KARAKEEP_ID + " TEXT)";
 
     static final String CREATE_INDEX_BOOKMARKS_FEEDITEM = "CREATE INDEX "
             + TABLE_NAME_BOOKMARKS + "_" + KEY_FEEDITEM + " ON " + TABLE_NAME_BOOKMARKS + " ("
@@ -912,6 +915,8 @@ public class PodDBAdapter {
         values.put(KEY_CLIP_START, bookmark.getClipStart());
         values.put(KEY_CLIP_END, bookmark.getClipEnd());
         values.put(KEY_CLIP_FILE, bookmark.getClipFile());
+        values.put(KEY_TRANSCRIPT, bookmark.getTranscript());
+        values.put(KEY_KARAKEEP_ID, bookmark.getKarakeepId());
         if (bookmark.getId() == 0) {
             bookmark.setId(db.insert(TABLE_NAME_BOOKMARKS, null, values));
         } else {

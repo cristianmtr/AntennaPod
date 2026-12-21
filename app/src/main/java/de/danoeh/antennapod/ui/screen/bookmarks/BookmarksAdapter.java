@@ -42,9 +42,15 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
         holder.episode.setText(bookmark.getEpisodeTitle());
         holder.note.setText(bookmark.getNote());
         holder.note.setVisibility(TextUtils.isEmpty(bookmark.getNote()) ? View.GONE : View.VISIBLE);
-        String clipStatus = holder.itemView.getContext().getString(bookmark.hasClip()
-                ? R.string.bookmark_clip_ready : R.string.bookmark_clip_waiting);
-        holder.details.setText(Converter.getDurationStringLong((int) bookmark.getPosition()) + " · " + clipStatus);
+        holder.transcript.setText(bookmark.getTranscript());
+        holder.transcript.setVisibility(TextUtils.isEmpty(bookmark.getTranscript()) ? View.GONE : View.VISIBLE);
+        String details = Converter.getDurationStringLong((int) bookmark.getPosition()) + " · "
+                + holder.itemView.getContext().getString(bookmark.hasClip()
+                        ? R.string.bookmark_clip_ready : R.string.bookmark_clip_waiting);
+        if (bookmark.getKarakeepId() != null) {
+            details += " · " + holder.itemView.getContext().getString(R.string.bookmark_in_karakeep);
+        }
+        holder.details.setText(details);
         holder.itemView.setOnClickListener(v -> onClick.accept(bookmark));
     }
 
@@ -57,6 +63,7 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
         final TextView podcast;
         final TextView episode;
         final TextView note;
+        final TextView transcript;
         final TextView details;
 
         ViewHolder(@NonNull View itemView) {
@@ -64,6 +71,7 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
             podcast = itemView.findViewById(R.id.txtvPodcast);
             episode = itemView.findViewById(R.id.txtvEpisode);
             note = itemView.findViewById(R.id.txtvNote);
+            transcript = itemView.findViewById(R.id.txtvTranscript);
             details = itemView.findViewById(R.id.txtvDetails);
         }
     }
