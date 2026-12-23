@@ -121,6 +121,12 @@ public class AntennaPodderSync {
     private void applyRemoteQueue(JSONObject remote, List<FeedItem> currentQueue) throws JSONException,
             InterruptedException, ExecutionException {
         JSONArray items = remote.optJSONArray("items");
+        Map<String, FeedItem> queueByUrl = new HashMap<>();
+        for (FeedItem item : currentQueue) {
+            if (isSyncable(item)) {
+                queueByUrl.put(item.getMedia().getDownloadUrl(), item);
+            }
+        }
         List<FeedItem> newQueue = new ArrayList<>();
         List<String> newEpisodes = new ArrayList<>();
         Set<Long> addedIds = new HashSet<>();
@@ -132,8 +138,7 @@ public class AntennaPodderSync {
                 if (episode.isEmpty()) {
                     continue;
                 }
-                FeedItem item = DBReader.getFeedItemByGuidOrEpisodeUrl(
-                        GuidValidator.isValidGuid(guid) ? guid : null, episode);
+                FeedItem item = findItem(episode, guid, queueByUrl);
                 if (item == null || !item.hasMedia() || addedIds.contains(item.getId())) {
                     Log.d(TAG, "Skipping unknown queue item: " + episode);
                     continue;
@@ -161,8 +166,7 @@ public class AntennaPodderSync {
             for (int i = 0; i < dismissed.length(); i++) {
                 JSONObject entry = dismissed.getJSONObject(i);
                 String guid = entry.isNull("guid") ? null : entry.optString("guid", null);
-                FeedItem item = DBReader.getFeedItemByGuidOrEpisodeUrl(
-                        GuidValidator.isValidGuid(guid) ? guid : null, entry.optString("episode", ""));
+                FeedItem item = findItem(entry.optString("episode", ""), guid, null);
                 if (item != null && item.isNew()) {
                     toRemove.add(item);
                 }
@@ -190,6 +194,24 @@ public class AntennaPodderSync {
         body.put("items", items);
         request("PUT", INBOX_PATH, body);
         Log.d(TAG, "Uploaded inbox with " + items.length() + " episodes");
+    }
+
+    @Nullable
+    private static FeedItem findItem(String episodeUrl, @Nullable String guid,
+                                     @Nullable Map<String, FeedItem> known) {
+        if (known != null && known.containsKey(episodeUrl)) {
+            return known.get(episodeUrl);
+        }
+        if (!episodeUrl.isEmpty()) {
+            FeedItem byUrl = DBReader.getFeedItemByGuidOrEpisodeUrl(null, episodeUrl);
+            if (byUrl != null) {
+                return byUrl;
+            }
+        }
+        if (GuidValidator.isValidGuid(guid)) {
+            return DBReader.getFeedItemByGuidOrEpisodeUrl(guid, episodeUrl);
+        }
+        return null;
     }
 
     private static boolean isSyncable(FeedItem item) {
