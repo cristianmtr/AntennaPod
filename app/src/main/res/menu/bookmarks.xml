@@ -3,6 +3,17 @@
       xmlns:custom="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/select_bookmarks_item"
+        android:icon="@drawable/ic_check"
+        android:title="@string/bookmarks_select_label"
+        custom:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/retry_bookmarks_item"
+        android:title="@string/bookmarks_retry_all_label"
+        custom:showAsAction="never" />
+
+    <item
         android:id="@+id/export_bookmarks_item"
         android:title="@string/bookmarks_export_label"
         custom:showAsAction="never" />

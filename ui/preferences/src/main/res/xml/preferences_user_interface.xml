@@ -92,4 +92,9 @@
                 android:summary="@string/pref_downloads_button_action_sum"
                 android:title="@string/pref_downloads_button_action_title"/>
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/similar_podcasts_label">
+        <Preference
+                android:key="prefListenNotesApiKey"
+                android:title="@string/pref_listen_notes_api_key_title"/>
+    </PreferenceCategory>
 </PreferenceScreen>

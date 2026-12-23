@@ -1,6 +1,7 @@
 package de.danoeh.antennapod.storage.importexport.bookmarks;
 
 import android.util.Log;
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import de.danoeh.antennapod.model.feed.Bookmark;
 import de.danoeh.antennapod.net.common.AntennapodHttpClient;
@@ -36,6 +37,25 @@ public final class BookmarkTranscriber {
 
     public static boolean isKarakeepEnabled() {
         return !UserPreferences.getKarakeepUrl().isEmpty() && !UserPreferences.getKarakeepApiKey().isEmpty();
+    }
+
+    public static boolean isPending(Bookmark bookmark) {
+        if (bookmark.getTranscript() == null) {
+            return isTranscriptionEnabled();
+        }
+        return bookmark.getKarakeepId() == null && isKarakeepEnabled();
+    }
+
+    @Nullable
+    public static String getKarakeepWebUrl(Bookmark bookmark) {
+        if (bookmark.getKarakeepId() == null || UserPreferences.getKarakeepUrl().isEmpty()) {
+            return null;
+        }
+        return getKarakeepWebUrl(UserPreferences.getKarakeepUrl(), bookmark.getKarakeepId());
+    }
+
+    static String getKarakeepWebUrl(String baseUrl, String karakeepId) {
+        return getKarakeepBaseUrl(baseUrl) + "/dashboard/preview/" + karakeepId;
     }
 
     @WorkerThread
@@ -119,6 +139,10 @@ public final class BookmarkTranscriber {
     }
 
     static String getKarakeepBookmarksUrl(String baseUrl) {
+        return getKarakeepBaseUrl(baseUrl) + "/api/v1/bookmarks";
+    }
+
+    private static String getKarakeepBaseUrl(String baseUrl) {
         String url = baseUrl.trim();
         while (url.endsWith("/")) {
             url = url.substring(0, url.length() - 1);
@@ -126,7 +150,7 @@ public final class BookmarkTranscriber {
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
             url = "https://" + url;
         }
-        return url + "/api/v1/bookmarks";
+        return url;
     }
 
     static String getKarakeepTitle(Bookmark bookmark) {

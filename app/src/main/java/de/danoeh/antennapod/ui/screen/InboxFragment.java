@@ -27,6 +27,7 @@ import de.danoeh.antennapod.ui.episodeslist.EpisodesListFragment;
 import org.greenrobot.eventbus.EventBus;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Like 'EpisodesFragment' except that it only shows new episodes and
@@ -37,6 +38,8 @@ public class InboxFragment extends EpisodesListFragment {
     private static final String PREF_NAME = "PrefNewEpisodesFragment";
     private static final String PREF_DO_NOT_PROMPT_REMOVE_ALL_FROM_INBOX = "prefDoNotPromptRemovalAllFromInbox";
     private SharedPreferences prefs;
+    private Context appContext;
+    private volatile FeedItemFilter inboxFilter = new FeedItemFilter(FeedItemFilter.NEW);
     private static Pair<Integer, Integer> scrollPosition = null;
 
     @NonNull
@@ -46,6 +49,7 @@ public class InboxFragment extends EpisodesListFragment {
         toolbar.inflateMenu(R.menu.inbox);
         toolbar.setTitle(R.string.inbox_label);
         prefs = getActivity().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        appContext = requireContext().getApplicationContext();
         updateToolbar();
         emptyView.setIcon(R.drawable.ic_inbox);
         emptyView.setTitle(R.string.no_inbox_head_label);
@@ -61,6 +65,12 @@ public class InboxFragment extends EpisodesListFragment {
     @Override
     protected String getFragmentTag() {
         return TAG;
+    }
+
+    @Override
+    protected void updateToolbar() {
+        super.updateToolbar();
+        toolbar.setSubtitle(TagFilter.getSubtitle(toolbar.getContext(), TagFilter.SCREEN_INBOX));
     }
 
     @Override
@@ -86,6 +96,12 @@ public class InboxFragment extends EpisodesListFragment {
                 showRemoveAllDialog();
             }
             return true;
+        } else if (item.getItemId() == R.id.filter_by_tag_item) {
+            TagFilter.showDialog(requireContext(), TagFilter.SCREEN_INBOX, () -> {
+                updateToolbar();
+                loadItems();
+            });
+            return true;
         } else if (item.getItemId() == R.id.inbox_sort) {
             new InboxSortDialog().show(getChildFragmentManager(), "SortDialog");
             return true;
@@ -96,23 +112,31 @@ public class InboxFragment extends EpisodesListFragment {
     @NonNull
     @Override
     protected List<FeedItem> loadData() {
-        return DBReader.getEpisodes(0, page * EPISODES_PER_PAGE,
-                new FeedItemFilter(FeedItemFilter.NEW),  UserPreferences.getInboxSortedOrder());
+        inboxFilter = TagFilter.apply(appContext, TagFilter.SCREEN_INBOX, new FeedItemFilter(FeedItemFilter.NEW));
+        return DBReader.getEpisodes(0, page * EPISODES_PER_PAGE, inboxFilter, UserPreferences.getInboxSortedOrder());
     }
 
     @NonNull
     @Override
     protected List<FeedItem> loadMoreData(int page) {
         return DBReader.getEpisodes((page - 1) * EPISODES_PER_PAGE, EPISODES_PER_PAGE,
-                new FeedItemFilter(FeedItemFilter.NEW), UserPreferences.getInboxSortedOrder());
+                inboxFilter, UserPreferences.getInboxSortedOrder());
     }
 
     @Override
     protected int loadTotalItemCount() {
-        return DBReader.getTotalEpisodeCount(new FeedItemFilter(FeedItemFilter.NEW));
+        return DBReader.getTotalEpisodeCount(inboxFilter);
     }
 
     private void removeAllFromInbox() {
+        Set<Long> feedIds = inboxFilter.getFeedIds();
+        if (feedIds != null) {
+            for (long feedId : feedIds) {
+                DBWriter.removeFeedNewFlag(feedId);
+            }
+            EventBus.getDefault().post(new MessageEvent(getString(R.string.removed_all_inbox_msg)));
+            return;
+        }
         DBWriter.removeAllNewFlags();
         EventBus.getDefault().post(new MessageEvent(getString(R.string.removed_all_inbox_msg)));
     }

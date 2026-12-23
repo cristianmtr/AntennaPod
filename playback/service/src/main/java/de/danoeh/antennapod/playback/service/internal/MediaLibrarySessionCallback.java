@@ -44,6 +44,7 @@ import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -78,6 +79,8 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             = new SessionCommand("disable_sleep_timer", Bundle.EMPTY);
     public static final SessionCommand SESSION_COMMAND_EXTEND_SLEEP_TIMER
             = new SessionCommand("extend_sleep_timer", Bundle.EMPTY);
+    public static final SessionCommand SESSION_COMMAND_ADD_BOOKMARK
+            = new SessionCommand("add_bookmark", Bundle.EMPTY);
 
     private static final String EXTRA_VALUE = "value";
 
@@ -123,6 +126,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
                 .add(SESSION_COMMAND_SET_SLEEP_TIMER)
                 .add(SESSION_COMMAND_DISABLE_SLEEP_TIMER)
                 .add(SESSION_COMMAND_EXTEND_SLEEP_TIMER)
+                .add(SESSION_COMMAND_ADD_BOOKMARK)
                 .build();
         Player.Commands.Builder playerCommands = new Player.Commands.Builder()
                 .addAllCommands();
@@ -150,40 +154,26 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
 
     @UnstableApi
     private ImmutableList<CommandButton> buildCustomLayout() {
-        ImmutableList.Builder<CommandButton> buttons = ImmutableList.builder();
-
-        buttons.add(new CommandButton.Builder(CommandButton.ICON_REWIND)
-                .setSessionCommand(SESSION_COMMAND_REWIND)
-                .setDisplayName(context.getString(R.string.rewind_label))
-                .build());
-
-        buttons.add(new CommandButton.Builder(CommandButton.ICON_FAST_FORWARD)
-                .setSessionCommand(SESSION_COMMAND_FAST_FORWARD)
-                .setDisplayName(context.getString(R.string.fast_forward_label))
-                .build());
+        List<CommandButton.Builder> customButtons = new ArrayList<>();
 
         if (UserPreferences.showPlaybackSpeedOnFullNotification()) {
-            buttons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            customButtons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
                     .setSessionCommand(SESSION_COMMAND_PLAYBACK_SPEED)
                     .setCustomIconResId(R.drawable.ic_notification_playback_speed)
-                    .setDisplayName(context.getString(R.string.playback_speed))
-                    .build());
+                    .setDisplayName(context.getString(R.string.playback_speed)));
         }
 
         if (UserPreferences.showNextChapterOnFullNotification()) {
-            buttons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            customButtons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
                     .setSessionCommand(SESSION_COMMAND_NEXT_CHAPTER)
                     .setCustomIconResId(R.drawable.ic_notification_next_chapter)
-                    .setDisplayName(context.getString(R.string.next_chapter))
-                    .build());
+                    .setDisplayName(context.getString(R.string.next_chapter)));
         }
 
         if (UserPreferences.showSkipOnFullNotification()) {
-            buttons.add(new CommandButton.Builder(CommandButton.ICON_NEXT)
-                    .setSlots(CommandButton.SLOT_OVERFLOW)
+            customButtons.add(new CommandButton.Builder(CommandButton.ICON_NEXT)
                     .setSessionCommand(SESSION_COMMAND_SKIP_EPISODE)
-                    .setDisplayName(context.getString(R.string.skip_episode_label))
-                    .build());
+                    .setDisplayName(context.getString(R.string.skip_episode_label)));
         }
 
         if (UserPreferences.showSleepTimerOnFullNotification()) {
@@ -192,14 +182,57 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             int sleepIcon = sleepTimerActive ? R.drawable.ic_notification_sleep_off : R.drawable.ic_notification_sleep;
             SessionCommand sleepCommand = sleepTimerActive
                     ? SESSION_COMMAND_DISABLE_SLEEP_TIMER : SESSION_COMMAND_SET_SLEEP_TIMER;
-            buttons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            customButtons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
                     .setSessionCommand(sleepCommand)
                     .setCustomIconResId(sleepIcon)
-                    .setDisplayName(context.getString(R.string.sleep_timer_label))
-                    .build());
+                    .setDisplayName(context.getString(R.string.sleep_timer_label)));
         }
 
+        if (UserPreferences.showBookmarkOnFullNotification()) {
+            customButtons.add(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                    .setSessionCommand(SESSION_COMMAND_ADD_BOOKMARK)
+                    .setCustomIconResId(R.drawable.ic_notification_bookmark)
+                    .setDisplayName(context.getString(R.string.add_bookmark_label)));
+        }
+
+        ImmutableList.Builder<CommandButton> buttons = ImmutableList.builder();
+        boolean showRewind = UserPreferences.showRewindOnFullNotification();
+        boolean showFastForward = UserPreferences.showFastForwardOnFullNotification();
+        if (showRewind) {
+            buttons.add(new CommandButton.Builder(CommandButton.ICON_REWIND)
+                    .setSessionCommand(SESSION_COMMAND_REWIND)
+                    .setDisplayName(context.getString(R.string.rewind_label))
+                    .setSlots(CommandButton.SLOT_BACK)
+                    .build());
+        }
+        if (showFastForward) {
+            buttons.add(new CommandButton.Builder(CommandButton.ICON_FAST_FORWARD)
+                    .setSessionCommand(SESSION_COMMAND_FAST_FORWARD)
+                    .setDisplayName(context.getString(R.string.fast_forward_label))
+                    .setSlots(CommandButton.SLOT_FORWARD)
+                    .build());
+        }
+        int[] slots = assignCustomButtonSlots(showRewind, showFastForward, customButtons.size());
+        for (int i = 0; i < customButtons.size(); i++) {
+            buttons.add(customButtons.get(i).setSlots(slots[i]).build());
+        }
         return buttons.build();
+    }
+
+    static int[] assignCustomButtonSlots(boolean backSlotTaken, boolean forwardSlotTaken, int count) {
+        int[] slots = new int[count];
+        for (int i = 0; i < count; i++) {
+            if (!backSlotTaken) {
+                slots[i] = CommandButton.SLOT_BACK;
+                backSlotTaken = true;
+            } else if (!forwardSlotTaken) {
+                slots[i] = CommandButton.SLOT_FORWARD;
+                forwardSlotTaken = true;
+            } else {
+                slots[i] = CommandButton.SLOT_OVERFLOW;
+            }
+        }
+        return slots;
     }
 
     @Override

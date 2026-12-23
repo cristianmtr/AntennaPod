@@ -120,6 +120,14 @@ public class BookmarkTranscriberTest {
     }
 
     @Test
+    public void testKarakeepWebUrl() {
+        assertEquals("https://kk.example.com/dashboard/preview/abc123",
+                BookmarkTranscriber.getKarakeepWebUrl("kk.example.com/", "abc123"));
+        assertEquals("http://10.0.0.2:3000/dashboard/preview/abc123",
+                BookmarkTranscriber.getKarakeepWebUrl("http://10.0.0.2:3000", "abc123"));
+    }
+
+    @Test
     public void testKarakeepTitleAndText() {
         Bookmark bookmark = Bookmark.atPosition(1, "Podcast", "Episode", 754_000, 0, 30, 30, "my note", 1);
         bookmark.setTranscript("the words");

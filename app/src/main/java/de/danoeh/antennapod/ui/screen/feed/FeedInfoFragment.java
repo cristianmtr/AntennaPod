@@ -226,6 +226,7 @@ public class FeedInfoFragment extends Fragment implements MaterialToolbar.OnMenu
             viewBinding.header.butSubscribe.setVisibility(View.VISIBLE);
             viewBinding.header.butSubscribe.setOnClickListener(view -> {
                 DBWriter.setFeedState(getContext(), feed, Feed.STATE_SUBSCRIBED);
+                FeedItemlistFragment.suggestTagsOnNextOpen(feed.getId());
                 MainActivityStarter mainActivityStarter = new MainActivityStarter(getContext());
                 mainActivityStarter.withOpenFeed(feed.getId());
                 mainActivityStarter.withClearBackStack();

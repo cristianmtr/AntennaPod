@@ -32,6 +32,7 @@ public class UserInterfacePreferencesFragment extends AnimatedPreferenceFragment
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         addPreferencesFromResource(R.xml.preferences_user_interface);
         setupInterfaceScreen();
+        TextInputPreference.setup(this, UserPreferences.PREF_LISTEN_NOTES_API_KEY, true, null);
         backOpensDrawerToggle(UserPreferences.isBottomNavigationEnabled());
     }
 
@@ -122,10 +123,13 @@ public class UserInterfacePreferencesFragment extends AnimatedPreferenceFragment
         final String[] allButtonNames = context.getResources().getStringArray(
                 R.array.full_notification_buttons_options);
         final int[] buttonIds = {
+                UserPreferences.NOTIFICATION_BUTTON_REWIND,
+                UserPreferences.NOTIFICATION_BUTTON_FAST_FORWARD,
                 UserPreferences.NOTIFICATION_BUTTON_SKIP,
                 UserPreferences.NOTIFICATION_BUTTON_NEXT_CHAPTER,
                 UserPreferences.NOTIFICATION_BUTTON_PLAYBACK_SPEED,
                 UserPreferences.NOTIFICATION_BUTTON_SLEEP_TIMER,
+                UserPreferences.NOTIFICATION_BUTTON_BOOKMARK,
         };
         final DialogInterface.OnClickListener completeListener = (dialog, which) ->
                 UserPreferences.setFullNotificationButtons(preferredButtons);
@@ -173,11 +177,12 @@ public class UserInterfacePreferencesFragment extends AnimatedPreferenceFragment
         Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
 
         positiveButton.setOnClickListener(v -> {
-            if (preferredButtons.size() != 2) {
+            if (preferredButtons.size() > UserPreferences.MAX_FULL_NOTIFICATION_BUTTONS) {
                 ListView selectionView = dialog.getListView();
                 Snackbar.make(
                     selectionView,
-                    context.getResources().getString(R.string.pref_compact_notification_buttons_dialog_error_exact),
+                    context.getString(R.string.pref_full_notification_buttons_error_max,
+                            UserPreferences.MAX_FULL_NOTIFICATION_BUTTONS),
                     Snackbar.LENGTH_SHORT).show();
 
             } else {

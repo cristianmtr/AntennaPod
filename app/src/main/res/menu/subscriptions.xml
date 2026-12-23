@@ -56,6 +56,11 @@
         custom:showAsAction="never" />
 
     <item
+        android:id="@+id/add_genre_tags_item"
+        android:title="@string/genre_tags_add_all_label"
+        custom:showAsAction="never" />
+
+    <item
         android:id="@+id/show_archive"
         android:title="@string/archive_feed_label_noun"
         custom:showAsAction="never" />

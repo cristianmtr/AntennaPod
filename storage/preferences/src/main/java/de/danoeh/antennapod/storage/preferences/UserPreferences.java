@@ -54,6 +54,7 @@ public abstract class UserPreferences {
     public static final String PREF_SHOW_TIME_LEFT = "showTimeLeft";
     public static final String PREF_PERSISTENT_NOTIFICATION = "prefPersistNotify";
     public static final String PREF_FULL_NOTIFICATION_BUTTONS = "prefFullNotificationButtons";
+    private static final String PREF_FULL_NOTIFICATION_BUTTONS_V2 = "prefFullNotificationButtonsV2";
     private static final String PREF_SHOW_DOWNLOAD_REPORT = "prefShowDownloadReport";
     public static final String PREF_DEFAULT_PAGE = "prefDefaultPage";
     public static final String PREF_FILTER_FEED = "prefSubscriptionsFilter";
@@ -93,6 +94,7 @@ public abstract class UserPreferences {
     public static final String PREF_OPENAI_API_KEY = "prefOpenAiApiKey";
     public static final String PREF_KARAKEEP_URL = "prefKarakeepUrl";
     public static final String PREF_KARAKEEP_API_KEY = "prefKarakeepApiKey";
+    public static final String PREF_LISTEN_NOTES_API_KEY = "prefListenNotesApiKey";
     private static final String PREF_PLAYBACK_SPEED_ARRAY = "prefPlaybackSpeedArray";
     public static final String PREF_PAUSE_PLAYBACK_FOR_FOCUS_LOSS = "prefPauseForFocusLoss";
     private static final String PREF_TIME_RESPECTS_SPEED = "prefPlaybackTimeRespectsSpeed";
@@ -138,10 +140,14 @@ public abstract class UserPreferences {
     public static final int EPISODE_CLEANUP_DEFAULT = 0;
 
     // Constants
+    public static final int NOTIFICATION_BUTTON_REWIND = 0;
+    public static final int NOTIFICATION_BUTTON_FAST_FORWARD = 1;
     public static final int NOTIFICATION_BUTTON_SKIP = 2;
     public static final int NOTIFICATION_BUTTON_NEXT_CHAPTER = 3;
     public static final int NOTIFICATION_BUTTON_PLAYBACK_SPEED = 4;
     public static final int NOTIFICATION_BUTTON_SLEEP_TIMER = 5;
+    public static final int NOTIFICATION_BUTTON_BOOKMARK = 6;
+    public static final int MAX_FULL_NOTIFICATION_BUTTONS = 4;
     public static final int EPISODE_CACHE_SIZE_UNLIMITED = -1;
     public static final String DEFAULT_PAGE_REMEMBER = "remember";
 
@@ -253,15 +259,27 @@ public abstract class UserPreferences {
     }
 
     public static List<Integer> getFullNotificationButtons() {
-        String[] buttons = TextUtils.split(
-                prefs.getString(PREF_FULL_NOTIFICATION_BUTTONS,
-                NOTIFICATION_BUTTON_SKIP + "," + NOTIFICATION_BUTTON_PLAYBACK_SPEED), ",");
-
+        String value = prefs.getString(PREF_FULL_NOTIFICATION_BUTTONS_V2, null);
+        if (value == null) {
+            value = NOTIFICATION_BUTTON_REWIND + "," + NOTIFICATION_BUTTON_FAST_FORWARD + ","
+                    + prefs.getString(PREF_FULL_NOTIFICATION_BUTTONS,
+                            NOTIFICATION_BUTTON_SKIP + "," + NOTIFICATION_BUTTON_PLAYBACK_SPEED);
+        }
         List<Integer> notificationButtons = new ArrayList<>();
-        for (String button : buttons) {
-            notificationButtons.add(Integer.parseInt(button));
+        for (String button : TextUtils.split(value, ",")) {
+            if (!button.trim().isEmpty() && !notificationButtons.contains(Integer.parseInt(button.trim()))) {
+                notificationButtons.add(Integer.parseInt(button.trim()));
+            }
         }
         return notificationButtons;
+    }
+
+    public static boolean showRewindOnFullNotification() {
+        return showButtonOnFullNotification(NOTIFICATION_BUTTON_REWIND);
+    }
+
+    public static boolean showFastForwardOnFullNotification() {
+        return showButtonOnFullNotification(NOTIFICATION_BUTTON_FAST_FORWARD);
     }
 
     /**
@@ -291,6 +309,10 @@ public abstract class UserPreferences {
 
     public static boolean showSleepTimerOnFullNotification() {
         return showButtonOnFullNotification(NOTIFICATION_BUTTON_SLEEP_TIMER);
+    }
+
+    public static boolean showBookmarkOnFullNotification() {
+        return showButtonOnFullNotification(NOTIFICATION_BUTTON_BOOKMARK);
     }
 
     public static FeedOrder getFeedOrder() {
@@ -462,6 +484,10 @@ public abstract class UserPreferences {
 
     public static String getKarakeepApiKey() {
         return prefs.getString(PREF_KARAKEEP_API_KEY, "").trim();
+    }
+
+    public static String getListenNotesApiKey() {
+        return prefs.getString(PREF_LISTEN_NOTES_API_KEY, "").trim();
     }
 
     public static boolean shouldDeleteRemoveFromQueue() {
@@ -689,7 +715,7 @@ public abstract class UserPreferences {
 
     public static void setFullNotificationButtons(List<Integer> items) {
         String str = TextUtils.join(",", items);
-        prefs.edit().putString(PREF_FULL_NOTIFICATION_BUTTONS, str).apply();
+        prefs.edit().putString(PREF_FULL_NOTIFICATION_BUTTONS_V2, str).apply();
     }
 
     public static void setQueueLocked(boolean locked) {

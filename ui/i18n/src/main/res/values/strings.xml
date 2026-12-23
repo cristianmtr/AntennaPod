@@ -573,6 +573,7 @@
     <string name="pref_persistNotify_sum">Keep notification and lockscreen controls when playback is paused</string>
     <string name="pref_compact_notification_buttons_dialog_error_exact">You must select exactly two items</string>
     <string name="pref_full_notification_buttons_title">Set notification buttons</string>
+    <string name="pref_full_notification_buttons_error_max">You can select at most %1$d buttons</string>
     <string name="pref_full_notification_buttons_sum">Change the buttons on the playback notification</string>
     <string name="pref_enqueue_location_title">Enqueue location</string>
     <string name="pref_enqueue_location_sum">Add episodes to: %1$s</string>
@@ -686,6 +687,40 @@
     <string name="bookmark_saved_to_karakeep">Bookmark saved. The transcript is in Karakeep.</string>
     <string name="bookmark_transcription_failed">Bookmark saved. The transcription failed: %1$s</string>
     <string name="bookmark_in_karakeep">In Karakeep</string>
+    <string name="bookmark_not_sent">Not sent</string>
+    <string name="bookmark_open_karakeep">Open in Karakeep</string>
+    <string name="bookmark_retry_label">Retry transcription and Karakeep</string>
+    <string name="bookmark_retry_success">Bookmark sent</string>
+    <string name="bookmark_retry_failed">Could not send: %1$s</string>
+    <string name="bookmark_retry_no_clip">No audio clip yet. Download the episode first.</string>
+    <string name="bookmark_retry_not_configured">Add an OpenAI API key in Settings > Playback first</string>
+    <string name="bookmarks_retry_result">%1$d of %2$d bookmarks sent.</string>
+    <string name="bookmarks_retry_all_label">Retry all unsent bookmarks</string>
+    <string name="bookmarks_none_pending">All bookmarks are sent</string>
+    <string name="bookmarks_select_label">Select bookmarks</string>
+    <string name="bookmarks_none_selected">No bookmarks selected</string>
+    <plurals name="bookmarks_delete_selected_confirm">
+        <item quantity="one">Delete %1$d bookmark and its audio clip?</item>
+        <item quantity="other">Delete %1$d bookmarks and their audio clips?</item>
+    </plurals>
+    <string name="similar_podcasts_label">Similar podcasts</string>
+    <string name="similar_podcasts_title">Similar to %1$s</string>
+    <string name="similar_podcasts_no_key">Add a Listen Notes API key in Settings > User interface > Similar podcasts. You can get a free key at listennotes.com/api.</string>
+    <string name="similar_podcasts_empty">Listen Notes has no similar podcasts for this podcast</string>
+    <string name="similar_podcasts_not_found">Listen Notes does not know this podcast</string>
+    <string name="similar_podcasts_invalid_key">Listen Notes did not accept the API key</string>
+    <string name="similar_podcasts_quota">The Listen Notes monthly limit is used up. Try again next month.</string>
+    <string name="pref_listen_notes_api_key_title">Listen Notes API key</string>
+    <string name="genre_tags_add_all_label">Add genre tags</string>
+    <string name="genre_tags_add_all_message">Add up to %1$d genre tags from Podcast Index to every subscribed podcast? Each tag is also a folder on this screen.</string>
+    <string name="genre_tags_running">Adding genre tags…</string>
+    <string name="genre_tags_result">Added genre tags to %1$d of %2$d podcasts.</string>
+    <string name="genre_tags_failed">%1$d podcasts could not be checked.</string>
+    <string name="genre_tags_suggested_label">Suggested by Podcast Index</string>
+    <string name="tag_filter_label">Filter by tag</string>
+    <string name="tag_filter_subtitle">Tags: %1$s</string>
+    <string name="tag_filter_show_all">Show all</string>
+    <string name="tag_filter_no_tags">None of your podcasts has a tag yet. Add tags on the Subscriptions screen.</string>
 
     <!-- Synchronization -->
     <string name="sync_status_started">Sync started</string>

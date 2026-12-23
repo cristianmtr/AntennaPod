@@ -15,6 +15,12 @@
         custom:showAsAction="never" />
 
     <item
+        android:id="@+id/filter_by_tag_item"
+        android:icon="@drawable/ic_filter"
+        android:title="@string/tag_filter_label"
+        custom:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/queue_lock"
         android:title="@string/lock_queue"
         android:menuCategory="container"

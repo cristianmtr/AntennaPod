@@ -22,7 +22,7 @@ public class QueueRecyclerAdapter extends EpisodeItemListAdapter {
 
     private final SwipeActions swipeActions;
     private boolean dragDropEnabled;
-
+    private boolean filtered = false;
 
     public QueueRecyclerAdapter(FragmentActivity mainActivity, SwipeActions swipeActions) {
         super(mainActivity);
@@ -31,8 +31,13 @@ public class QueueRecyclerAdapter extends EpisodeItemListAdapter {
     }
 
     public void updateDragDropEnabled() {
-        dragDropEnabled = ! (UserPreferences.isQueueKeepSorted() || UserPreferences.isQueueLocked());
+        dragDropEnabled = !(UserPreferences.isQueueKeepSorted() || UserPreferences.isQueueLocked() || filtered);
         notifyDataSetChanged();
+    }
+
+    public void setFiltered(boolean filtered) {
+        this.filtered = filtered;
+        updateDragDropEnabled();
     }
 
     @Override

@@ -90,7 +90,7 @@ public class PodcastIndexPodcastSearcher implements PodcastSearcher {
         return "Podcast Index";
     }
 
-    private Request buildAuthenticatedRequest(String url) {
+    static Request buildAuthenticatedRequest(String url) {
         Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         calendar.clear();
         Date now = new Date();

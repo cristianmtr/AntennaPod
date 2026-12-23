@@ -187,6 +187,7 @@ public class SubscriptionFragment extends Fragment
             toolbar.getMenu().removeItem(R.id.refresh_item);
             toolbar.getMenu().removeItem(R.id.subscriptions_counter);
             toolbar.getMenu().removeItem(R.id.show_archive);
+            toolbar.getMenu().removeItem(R.id.add_genre_tags_item);
             floatingSelectMenu.getMenu().removeItem(R.id.keep_updated);
             floatingSelectMenu.getMenu().removeItem(R.id.notify_new_episodes);
             floatingSelectMenu.getMenu().removeItem(R.id.autodownload);
@@ -291,6 +292,9 @@ public class SubscriptionFragment extends Fragment
             item.setChecked(!item.isChecked());
             UserPreferences.setShouldShowSubscriptionTitle(item.isChecked());
             subscriptionAdapter.notifyDataSetChanged();
+        } else if (itemId == R.id.add_genre_tags_item) {
+            GenreTagger.confirmAndTagAll(requireContext());
+            return true;
         } else if (itemId == R.id.show_archive) {
             Fragment fragment = SubscriptionFragment.newInstance(Feed.STATE_ARCHIVED);
             ((MainActivity) getActivity()).loadChildFragment(fragment);

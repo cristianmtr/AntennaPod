@@ -5,53 +5,89 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
-    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingHorizontal="16dp"
     android:paddingVertical="@dimen/listitem_threeline_verticalpadding">
 
-    <TextView
-        android:id="@+id/txtvPodcast"
-        android:layout_width="match_parent"
+    <CheckBox
+        android:id="@+id/selectCheckBox"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
-        tools:text="Podcast title" />
+        android:layout_marginEnd="8dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/txtvEpisode"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="2"
-        style="@style/AntennaPod.TextView.ListItemPrimaryTitle"
-        tools:text="Episode title" />
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/txtvNote"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        tools:text="The part about the lighthouse" />
+        <TextView
+            android:id="@+id/txtvPodcast"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
+            tools:text="Podcast title" />
 
-    <TextView
-        android:id="@+id/txtvTranscript"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="3"
-        android:textStyle="italic"
-        style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
-        tools:text="And then the keeper climbed the stairs one last time" />
+        <TextView
+            android:id="@+id/txtvEpisode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            style="@style/AntennaPod.TextView.ListItemPrimaryTitle"
+            tools:text="Episode title" />
 
-    <TextView
-        android:id="@+id/txtvDetails"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
-        tools:text="12:34 · Clip ready" />
+        <TextView
+            android:id="@+id/txtvNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            tools:text="The part about the lighthouse" />
+
+        <TextView
+            android:id="@+id/txtvTranscript"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:textStyle="italic"
+            style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
+            tools:text="And then the keeper climbed the stairs one last time" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/imgPending"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="4dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_error"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/txtvDetails"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                style="@style/AntennaPod.TextView.ListItemSecondaryTitle"
+                tools:text="12:34 · Clip ready" />
+
+        </LinearLayout>
+
+    </LinearLayout>
 
 </LinearLayout>

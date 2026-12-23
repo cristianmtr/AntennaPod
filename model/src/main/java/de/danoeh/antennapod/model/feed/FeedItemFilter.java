@@ -1,13 +1,20 @@
 package de.danoeh.antennapod.model.feed;
 
+import androidx.annotation.Nullable;
+
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FeedItemFilter implements Serializable {
 
     private final String[] properties;
+    private Set<Long> feedIds = null;
 
     public final boolean showPlayed;
     public final boolean showUnplayed;
@@ -91,6 +98,17 @@ public class FeedItemFilter implements Serializable {
         return properties.clone();
     }
 
+    public FeedItemFilter withFeedIds(@Nullable Collection<Long> feedIds) {
+        FeedItemFilter filter = new FeedItemFilter(properties);
+        filter.feedIds = feedIds == null ? null : Collections.unmodifiableSet(new HashSet<>(feedIds));
+        return filter;
+    }
+
+    @Nullable
+    public Set<Long> getFeedIds() {
+        return feedIds;
+    }
+
     public FeedItemFilter without(String property) {
         List<String> newValues = new ArrayList<>(Arrays.asList(properties));
         newValues.remove(property);
@@ -128,6 +146,9 @@ public class FeedItemFilter implements Serializable {
             return false;
         } else if (showInHistory && item.getMedia() != null
                 && item.getMedia().getLastPlayedTimeHistory().getTime() == 0) {
+            return false;
+        }
+        if (feedIds != null && !feedIds.contains(item.getFeedId())) {
             return false;
         }
         if (item.getFeed() != null) {

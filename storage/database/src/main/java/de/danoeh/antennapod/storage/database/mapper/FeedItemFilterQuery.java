@@ -72,6 +72,10 @@ public class FeedItemFilterQuery {
         if (filter.showInHistory) {
             statements.add(keyCompletionDate + " > 0 ");
         }
+        if (filter.getFeedIds() != null) {
+            statements.add(filter.getFeedIds().isEmpty() ? " 0 "
+                    : keyFeedId + " IN (" + TextUtils.join(",", filter.getFeedIds()) + ") ");
+        }
         boolean allStatesAllowed = filter.includeSubscribed && filter.includeArchived && filter.includeNotSubscribed;
         if (!allStatesAllowed) {
             List<String> allowedStates = new ArrayList<>();

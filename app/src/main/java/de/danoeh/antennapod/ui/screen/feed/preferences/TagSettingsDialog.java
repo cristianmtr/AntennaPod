@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.GridLayoutManager;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.databinding.EditTagsDialogBinding;
@@ -18,6 +19,7 @@ import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedCounter;
 import de.danoeh.antennapod.model.feed.FeedOrder;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
+import de.danoeh.antennapod.net.discovery.PodcastIndexCategoryLoader;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.database.NavDrawerData;
@@ -27,9 +29,12 @@ import de.danoeh.antennapod.ui.common.Keyboard;
 import de.danoeh.antennapod.ui.common.ItemOffsetDecoration;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,7 +42,9 @@ import java.util.Set;
 public class TagSettingsDialog extends DialogFragment {
     public static final String TAG = "TagSettingsDialog";
     private static final String ARG_FEED_PREFERENCES = "feed_preferences";
+    private static final String ARG_SUGGESTED_TAGS = "suggested_tags";
     private List<String> displayedTags;
+    private Disposable suggestionsDisposable;
     private EditTagsDialogBinding viewBinding;
     private SimpleChipAdapter adapter;
 
@@ -46,6 +53,12 @@ public class TagSettingsDialog extends DialogFragment {
         Bundle args = new Bundle();
         args.putSerializable(ARG_FEED_PREFERENCES, new ArrayList<>(preferencesList));
         fragment.setArguments(args);
+        return fragment;
+    }
+
+    public static TagSettingsDialog newInstance(FeedPreferences preferences, ArrayList<String> suggestedTags) {
+        TagSettingsDialog fragment = newInstance(Collections.singletonList(preferences));
+        fragment.requireArguments().putStringArrayList(ARG_SUGGESTED_TAGS, suggestedTags);
         return fragment;
     }
 
@@ -98,6 +111,8 @@ public class TagSettingsDialog extends DialogFragment {
 
         if (feedPreferencesList.size() > 1) {
             viewBinding.commonTagsInfo.setVisibility(View.VISIBLE);
+        } else {
+            loadSuggestedTags(feedPreferencesList.get(0).getFeedID());
         }
 
         MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(getContext());
@@ -109,6 +124,60 @@ public class TagSettingsDialog extends DialogFragment {
         });
         dialog.setNegativeButton(R.string.cancel_label, null);
         return dialog.create();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (suggestionsDisposable != null) {
+            suggestionsDisposable.dispose();
+        }
+    }
+
+    private void loadSuggestedTags(long feedId) {
+        ArrayList<String> suggested = getArguments().getStringArrayList(ARG_SUGGESTED_TAGS);
+        if (suggested != null) {
+            showSuggestedTags(suggested);
+            return;
+        }
+        suggestionsDisposable = Single.fromCallable(() -> {
+            Feed feed = DBReader.getFeed(feedId, false, 0, 0);
+            if (feed == null || feed.isLocalFeed()) {
+                return new ArrayList<String>();
+            }
+            return PodcastIndexCategoryLoader.loadCategories(feed.getDownloadUrl());
+        })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(this::showSuggestedTags, error -> Log.e(TAG, Log.getStackTraceString(error)));
+    }
+
+    private void showSuggestedTags(List<String> categories) {
+        if (viewBinding == null) {
+            return;
+        }
+        viewBinding.suggestedTagsGroup.removeAllViews();
+        for (String category : categories) {
+            if (displayedTags.contains(category)) {
+                continue;
+            }
+            Chip chip = new Chip(getContext());
+            chip.setText(category);
+            chip.setChipIconResource(R.drawable.ic_add);
+            chip.setOnClickListener(v -> {
+                addTag(category);
+                viewBinding.suggestedTagsGroup.removeView(chip);
+                updateSuggestedTagsVisibility();
+            });
+            viewBinding.suggestedTagsGroup.addView(chip);
+        }
+        updateSuggestedTagsVisibility();
+    }
+
+    private void updateSuggestedTagsVisibility() {
+        int visibility = viewBinding.suggestedTagsGroup.getChildCount() > 0 ? View.VISIBLE : View.GONE;
+        viewBinding.suggestedTagsLabel.setVisibility(visibility);
+        viewBinding.suggestedTagsGroup.setVisibility(visibility);
     }
 
     private void loadTags() {

@@ -1,11 +1,13 @@
 package de.danoeh.antennapod.playback.service;
 
+import android.content.Context;
 import android.content.Intent;
 import android.media.audiofx.LoudnessEnhancer;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.URLUtil;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
@@ -44,6 +46,7 @@ import de.danoeh.antennapod.model.feed.Chapter;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.storage.importexport.bookmarks.BookmarkCreator;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.model.feed.VolumeAdaptionSetting;
 import de.danoeh.antennapod.net.common.NetworkUtils;
@@ -343,6 +346,9 @@ public class Media3PlaybackService extends MediaLibraryService {
             } else if (customCommand.customAction.equals(SESSION_COMMAND_EXTEND_SLEEP_TIMER.customAction)) {
                 extendSleepTimer(MediaLibrarySessionCallback.getLong(args, 0));
                 return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+            } else if (customCommand.customAction.equals(SESSION_COMMAND_ADD_BOOKMARK.customAction)) {
+                addBookmarkAtCurrentPosition();
+                return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
             }
             return super.onCustomCommand(session, controller, customCommand, args);
         }
@@ -488,6 +494,16 @@ public class Media3PlaybackService extends MediaLibraryService {
     @Override
     public MediaLibrarySession onGetSession(@NonNull MediaSession.ControllerInfo controllerInfo) {
         return mediaSession;
+    }
+
+    @UnstableApi
+    @Override
+    public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
+        if (intent == null && mediaSession != null && !isSessionAdded(mediaSession)) {
+            Log.d(TAG, "Service restarted by the system, adding the media session");
+            addSession(mediaSession);
+        }
+        return super.onStartCommand(intent, flags, startId);
     }
 
     @UnstableApi
@@ -1008,6 +1024,20 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (player != null) {
             applyVolumeAdaption(1.0f);
         }
+    }
+
+    private void addBookmarkAtCurrentPosition() {
+        FeedMedia media = currentPlayable;
+        if (media == null || player == null) {
+            return;
+        }
+        long position = player.getCurrentPosition();
+        Context context = getApplicationContext();
+        Single.fromCallable(() -> BookmarkCreator.create(context, media, position, ""))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show(),
+                        error -> Log.e(TAG, "Could not add bookmark", error));
     }
 
     private void extendSleepTimer(long additionalTime) {

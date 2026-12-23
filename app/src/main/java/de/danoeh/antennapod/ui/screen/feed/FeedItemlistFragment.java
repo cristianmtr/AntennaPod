@@ -36,6 +36,8 @@ import de.danoeh.antennapod.model.download.DownloadResult;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
+import de.danoeh.antennapod.net.discovery.PodcastIndexCategoryLoader;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
@@ -48,6 +50,7 @@ import de.danoeh.antennapod.ui.cleaner.HtmlToPlainText;
 import de.danoeh.antennapod.ui.common.ClipboardUtils;
 import de.danoeh.antennapod.ui.common.IntentUtils;
 import de.danoeh.antennapod.ui.common.OnCollapseChangeListener;
+import de.danoeh.antennapod.ui.discovery.SimilarPodcastsFragment;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeItemListAdapter;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeItemViewHolder;
 import de.danoeh.antennapod.ui.episodeslist.EpisodeMultiSelectActionHandler;
@@ -59,11 +62,13 @@ import de.danoeh.antennapod.ui.screen.download.DownloadLogDetailsDialog;
 import de.danoeh.antennapod.ui.screen.download.DownloadLogFragment;
 import de.danoeh.antennapod.ui.screen.episode.ItemPagerFragment;
 import de.danoeh.antennapod.ui.screen.feed.preferences.FeedSettingsFragment;
+import de.danoeh.antennapod.ui.screen.feed.preferences.TagSettingsDialog;
 import de.danoeh.antennapod.ui.screen.subscriptions.FeedMenuHandler;
 import de.danoeh.antennapod.ui.swipeactions.SwipeActions;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
@@ -72,9 +77,12 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -86,6 +94,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
     private static final String ARGUMENT_FEED_ID = "argument.de.danoeh.antennapod.feed_id";
     private static final String KEY_UP_ARROW = "up_arrow";
     protected static final int EPISODES_PER_PAGE = 150;
+    private static final Set<Long> FEEDS_TO_SUGGEST_TAGS = Collections.synchronizedSet(new HashSet<>());
     protected int page = 1;
     protected boolean isLoadingMore = false;
     protected boolean hasMoreItems = false;
@@ -97,6 +106,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
     private long feedID;
     private Feed feed;
     private Disposable disposable;
+    private Disposable tagSuggestionDisposable;
     private FeedItemListFragmentBinding viewBinding;
     private Pair<Integer, Integer> scrollPosition = null;
 
@@ -256,6 +266,9 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         if (disposable != null) {
             disposable.dispose();
         }
+        if (tagSuggestionDisposable != null) {
+            tagSuggestionDisposable.dispose();
+        }
         adapter.endSelectMode();
     }
 
@@ -281,6 +294,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         } else if (feed.getState() == Feed.STATE_ARCHIVED) {
             viewBinding.toolbar.getMenu().findItem(R.id.sort_items).setVisible(false);
         }
+        viewBinding.toolbar.getMenu().findItem(R.id.similar_podcasts_item).setVisible(!feed.isLocalFeed());
         FeedMenuHandler.onPrepareMenu(viewBinding.toolbar.getMenu(), Collections.singletonList(feed));
     }
 
@@ -325,6 +339,10 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
             return true;
         } else if (item.getItemId() == R.id.action_search) {
             ((MainActivity) getActivity()).loadChildFragment(SearchFragment.newInstance(feed.getId(), feed.getTitle()));
+            return true;
+        } else if (item.getItemId() == R.id.similar_podcasts_item) {
+            ((MainActivity) getActivity()).loadChildFragment(SimilarPodcastsFragment.newInstance(
+                    feed.getDownloadUrl(), feed.getTitle(), feed.getAuthor()));
             return true;
         }
 
@@ -662,6 +680,9 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
                         updateToolbar();
                         viewBinding.recyclerView.restoreScrollPosition(scrollPosition);
                         scrollPosition = null;
+                        if (FEEDS_TO_SUGGEST_TAGS.remove(feed.getId())) {
+                            suggestTags(feed);
+                        }
                     }, error -> {
                         feed = null;
                         refreshHeaderView();
@@ -670,6 +691,27 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
                         updateToolbar();
                         Log.e(TAG, Log.getStackTraceString(error));
                     });
+    }
+
+    public static void suggestTagsOnNextOpen(long feedId) {
+        FEEDS_TO_SUGGEST_TAGS.add(feedId);
+    }
+
+    private void suggestTags(Feed feed) {
+        if (feed.isLocalFeed() || feed.getPreferences() == null) {
+            return;
+        }
+        FeedPreferences preferences = feed.getPreferences();
+        String feedUrl = feed.getDownloadUrl();
+        tagSuggestionDisposable = Single.fromCallable(() -> PodcastIndexCategoryLoader.loadCategories(feedUrl))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(categories -> {
+                    if (!categories.isEmpty() && isAdded() && !getChildFragmentManager().isStateSaved()) {
+                        TagSettingsDialog.newInstance(preferences, new ArrayList<>(categories))
+                                .show(getChildFragmentManager(), TagSettingsDialog.TAG);
+                    }
+                }, error -> Log.e(TAG, Log.getStackTraceString(error)));
     }
 
     private void loadMoreItems() {

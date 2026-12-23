@@ -32,6 +32,7 @@ import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.playback.SpeedChangedEvent;
 import de.danoeh.antennapod.ui.screen.InboxFragment;
 import de.danoeh.antennapod.ui.screen.SearchFragment;
+import de.danoeh.antennapod.ui.screen.TagFilter;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.ui.episodes.PlaybackSpeedUtils;
 import de.danoeh.antennapod.ui.view.FloatingSelectMenu;
@@ -39,6 +40,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -138,7 +140,7 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         Log.d(TAG, "onEventMainThread() called with: " + "event = [" + event + "]");
         if (queue == null) {
             return;
-        } else if (recyclerAdapter == null) {
+        } else if (recyclerAdapter == null || TagFilter.isActive(requireContext(), TagFilter.SCREEN_QUEUE)) {
             loadItems();
             return;
         }
@@ -276,6 +278,7 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         boolean keepSorted = UserPreferences.isQueueKeepSorted();
         toolbar.getMenu().findItem(R.id.queue_lock).setChecked(UserPreferences.isQueueLocked());
         toolbar.getMenu().findItem(R.id.queue_lock).setVisible(!keepSorted);
+        toolbar.setSubtitle(TagFilter.getSubtitle(toolbar.getContext(), TagFilter.SCREEN_QUEUE));
     }
 
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
@@ -293,6 +296,13 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         final int itemId = item.getItemId();
         if (itemId == R.id.queue_lock) {
             toggleQueueLock();
+            return true;
+        } else if (itemId == R.id.filter_by_tag_item) {
+            TagFilter.showDialog(requireContext(), TagFilter.SCREEN_QUEUE, () -> {
+                refreshToolbarState();
+                updateTagFilterDragDrop();
+                loadItems();
+            });
             return true;
         } else if (itemId == R.id.queue_sort) {
             new QueueSortDialog().show(getChildFragmentManager().beginTransaction(), "SortDialog");
@@ -322,6 +332,10 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
             return true;
         }
         return false;
+    }
+
+    private void updateTagFilterDragDrop() {
+        recyclerAdapter.setFiltered(TagFilter.isActive(requireContext(), TagFilter.SCREEN_QUEUE));
     }
 
     private void toggleQueueLock() {
@@ -464,6 +478,7 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
                 floatingSelectMenu.updateItemVisibility();
             }
         };
+        recyclerAdapter.setFiltered(TagFilter.isActive(requireContext(), TagFilter.SCREEN_QUEUE));
         recyclerAdapter.setOnSelectModeListener(this);
         recyclerView.setAdapter(recyclerAdapter);
 
@@ -530,9 +545,21 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         if (queue == null) {
             emptyView.hide();
         }
+        Context context = requireContext().getApplicationContext();
         disposable = Observable.fromCallable(() -> {
             boolean displayGoToInboxButton = DBReader.getTotalEpisodeCount(new FeedItemFilter(FeedItemFilter.NEW)) > 0;
-            return new Pair<>(DBReader.getQueue(), displayGoToInboxButton);
+            List<FeedItem> items = DBReader.getQueue();
+            FeedItemFilter tagFilter = TagFilter.apply(context, TagFilter.SCREEN_QUEUE, FeedItemFilter.unfiltered());
+            if (tagFilter.getFeedIds() != null) {
+                List<FeedItem> filtered = new ArrayList<>();
+                for (FeedItem item : items) {
+                    if (tagFilter.getFeedIds().contains(item.getFeedId())) {
+                        filtered.add(item);
+                    }
+                }
+                items = filtered;
+            }
+            return new Pair<>(items, displayGoToInboxButton);
         })
                 .subscribeOn(Schedulers.computation())
                 .observeOn(AndroidSchedulers.mainThread())
