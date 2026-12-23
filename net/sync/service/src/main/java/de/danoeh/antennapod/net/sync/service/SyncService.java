@@ -87,6 +87,7 @@ public class SyncService extends Worker {
                 return Result.success();
             }
             syncEpisodeActions(activeSyncProvider);
+            syncQueueAndTags();
             activeSyncProvider.logout();
             clearErrorNotifications();
             EventBus.getDefault().postSticky(new SyncServiceEvent(R.string.sync_status_success));
@@ -260,6 +261,21 @@ public class SyncService extends Worker {
             }
         }
         SynchronizationSettings.setLastEpisodeActionSynchronizationAttemptTimestamp(newTimeStamp);
+    }
+
+    private void syncQueueAndTags() {
+        String hostUrl = SynchronizationCredentials.getHosturl();
+        if (StringUtils.isBlank(hostUrl) || SynchronizationCredentials.getUsername() == null) {
+            return;
+        }
+        EventBus.getDefault().postSticky(new SyncServiceEvent(R.string.sync_status_queue_and_tags));
+        try {
+            new AntennaPodderSync(getApplicationContext(), AntennapodHttpClient.getHttpClient(), hostUrl,
+                    SynchronizationCredentials.getUsername(), SynchronizationCredentials.getPassword(),
+                    synchronizationQueueStorage).sync();
+        } catch (Exception e) {
+            Log.e(TAG, "Queue and tag sync failed: " + Log.getStackTraceString(e));
+        }
     }
 
     private synchronized void processEpisodeActions(List<EpisodeAction> remoteActions) {

@@ -4,12 +4,16 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import de.danoeh.antennapod.net.sync.serviceinterface.EpisodeAction;
+import androidx.annotation.Nullable;
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import de.danoeh.antennapod.storage.preferences.SynchronizationSettings;
 
@@ -19,6 +23,10 @@ public class SynchronizationQueueStorage {
     private static final String QUEUED_EPISODE_ACTIONS = "sync_queued_episode_actions";
     private static final String QUEUED_FEEDS_REMOVED = "sync_removed";
     private static final String QUEUED_FEEDS_ADDED = "sync_added";
+    private static final String LOCAL_QUEUE_CHANGED_AT = "sync_local_queue_changed_at";
+    private static final String QUEUE_SNAPSHOT = "sync_queue_snapshot";
+    private static final String QUEUE_SNAPSHOT_TIMESTAMP = "sync_queue_snapshot_timestamp";
+    private static final String TAG_SNAPSHOT = "sync_tag_snapshot";
     private final SharedPreferences sharedPreferences;
 
     public SynchronizationQueueStorage(Context context) {
@@ -90,8 +98,67 @@ public class SynchronizationQueueStorage {
                 .putString(QUEUED_EPISODE_ACTIONS, "[]")
                 .putString(QUEUED_FEEDS_ADDED, "[]")
                 .putString(QUEUED_FEEDS_REMOVED, "[]")
+                .remove(QUEUE_SNAPSHOT)
+                .remove(QUEUE_SNAPSHOT_TIMESTAMP)
+                .remove(TAG_SNAPSHOT)
                 .apply();
 
+    }
+
+    public long getLocalQueueChangedAt() {
+        return sharedPreferences.getLong(LOCAL_QUEUE_CHANGED_AT, 0);
+    }
+
+    public void setLocalQueueChangedAt(long timestamp) {
+        sharedPreferences.edit().putLong(LOCAL_QUEUE_CHANGED_AT, timestamp).apply();
+    }
+
+    @Nullable
+    public List<String> getQueueSnapshot() {
+        String json = sharedPreferences.getString(QUEUE_SNAPSHOT, null);
+        if (json == null) {
+            return null;
+        }
+        List<String> episodes = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(json);
+            for (int i = 0; i < array.length(); i++) {
+                episodes.add(array.getString(i));
+            }
+        } catch (JSONException e) {
+            return null;
+        }
+        return episodes;
+    }
+
+    public long getQueueSnapshotTimestamp() {
+        return sharedPreferences.getLong(QUEUE_SNAPSHOT_TIMESTAMP, 0);
+    }
+
+    public void setQueueSnapshot(List<String> episodes, long remoteTimestamp) {
+        sharedPreferences.edit()
+                .putString(QUEUE_SNAPSHOT, new JSONArray(episodes).toString())
+                .putLong(QUEUE_SNAPSHOT_TIMESTAMP, remoteTimestamp)
+                .apply();
+    }
+
+    @Nullable
+    public Map<String, Set<String>> getTagSnapshot() {
+        String json = sharedPreferences.getString(TAG_SNAPSHOT, null);
+        if (json == null) {
+            return null;
+        }
+        try {
+            return AntennaPodderSync.readTagMap(new JSONObject(json));
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    public void setTagSnapshot(Map<String, Set<String>> tags) {
+        sharedPreferences.edit()
+                .putString(TAG_SNAPSHOT, AntennaPodderSync.writeTagMap(tags).toString())
+                .apply();
     }
 
     protected void enqueueFeedAdded(String downloadUrl) {

@@ -1,0 +1,316 @@
+package de.danoeh.antennapod.net.sync.service;
+
+import android.content.Context;
+import android.util.Log;
+import androidx.annotation.Nullable;
+import de.danoeh.antennapod.model.feed.Feed;
+import de.danoeh.antennapod.model.feed.FeedItem;
+import de.danoeh.antennapod.model.feed.FeedItemFilter;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
+import de.danoeh.antennapod.net.sync.HostnameParser;
+import de.danoeh.antennapod.storage.database.DBReader;
+import de.danoeh.antennapod.storage.database.DBWriter;
+import de.danoeh.antennapod.storage.preferences.UserPreferences;
+import okhttp3.Credentials;
+import okhttp3.HttpUrl;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import org.apache.commons.lang3.StringUtils;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ExecutionException;
+
+public class AntennaPodderSync {
+    private static final String TAG = "AntennaPodderSync";
+    private static final String QUEUE_PATH = "/api/antennapodder/queue.json";
+    private static final String TAGS_PATH = "/api/antennapodder/tags.json";
+    private static final String INBOX_PATH = "/api/antennapodder/inbox.json";
+
+    private final Context context;
+    private final OkHttpClient httpClient;
+    private final HostnameParser hostname;
+    private final String username;
+    private final String password;
+    private final SynchronizationQueueStorage storage;
+
+    public AntennaPodderSync(Context context, OkHttpClient httpClient, String hostUrl,
+                             String username, String password, SynchronizationQueueStorage storage) {
+        this.context = context;
+        this.httpClient = httpClient;
+        this.hostname = new HostnameParser(hostUrl);
+        this.username = username;
+        this.password = password;
+        this.storage = storage;
+    }
+
+    public void sync() throws IOException, JSONException, InterruptedException, ExecutionException {
+        JSONObject remoteQueue = request("GET", QUEUE_PATH, null);
+        if (remoteQueue == null) {
+            Log.d(TAG, "Server has no queue sync, skipping queue and tags");
+            return;
+        }
+        syncQueue(remoteQueue);
+        JSONObject remoteInbox = request("GET", INBOX_PATH, null);
+        if (remoteInbox != null) {
+            syncInbox(remoteInbox);
+        }
+        JSONObject remoteTags = request("GET", TAGS_PATH, null);
+        if (remoteTags != null) {
+            syncTags(remoteTags);
+        }
+    }
+
+    private void syncQueue(JSONObject remote) throws IOException, JSONException,
+            InterruptedException, ExecutionException {
+        List<FeedItem> queue = DBReader.getQueue();
+        List<FeedItem> syncedItems = new ArrayList<>();
+        List<String> localEpisodes = new ArrayList<>();
+        for (FeedItem item : queue) {
+            if (isSyncable(item)) {
+                syncedItems.add(item);
+                localEpisodes.add(item.getMedia().getDownloadUrl());
+            }
+        }
+        long remoteTimestamp = remote.optLong("timestamp", 0);
+        CompanionSyncLogic.QueueAction action = CompanionSyncLogic.decideQueueAction(localEpisodes,
+                storage.getQueueSnapshot(), storage.getQueueSnapshotTimestamp(), remoteTimestamp,
+                storage.getLocalQueueChangedAt());
+        Log.d(TAG, "Queue sync: " + action + ", " + localEpisodes.size() + " local items");
+
+        if (action == CompanionSyncLogic.QueueAction.UPLOAD) {
+            JSONObject body = new JSONObject();
+            body.put("base_timestamp", storage.getQueueSnapshotTimestamp());
+            body.put("changed_at", storage.getLocalQueueChangedAt());
+            JSONArray items = new JSONArray();
+            for (FeedItem item : syncedItems) {
+                JSONObject entry = new JSONObject();
+                entry.put("podcast", item.getFeed().getDownloadUrl());
+                entry.put("episode", item.getMedia().getDownloadUrl());
+                entry.put("guid", item.getItemIdentifier());
+                items.put(entry);
+            }
+            body.put("items", items);
+            JSONObject response = request("PUT", QUEUE_PATH, body);
+            if (response == null) {
+                return;
+            }
+            if (response.optBoolean("applied", false)) {
+                storage.setQueueSnapshot(localEpisodes, response.optLong("timestamp", 0));
+            } else {
+                applyRemoteQueue(response, queue);
+            }
+        } else if (action == CompanionSyncLogic.QueueAction.APPLY_REMOTE) {
+            applyRemoteQueue(remote, queue);
+        }
+    }
+
+    private void applyRemoteQueue(JSONObject remote, List<FeedItem> currentQueue) throws JSONException,
+            InterruptedException, ExecutionException {
+        JSONArray items = remote.optJSONArray("items");
+        List<FeedItem> newQueue = new ArrayList<>();
+        List<String> newEpisodes = new ArrayList<>();
+        Set<Long> addedIds = new HashSet<>();
+        if (items != null) {
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject entry = items.getJSONObject(i);
+                String episode = entry.optString("episode", "");
+                String guid = entry.isNull("guid") ? null : entry.optString("guid", null);
+                if (episode.isEmpty()) {
+                    continue;
+                }
+                FeedItem item = DBReader.getFeedItemByGuidOrEpisodeUrl(
+                        GuidValidator.isValidGuid(guid) ? guid : null, episode);
+                if (item == null || !item.hasMedia() || addedIds.contains(item.getId())) {
+                    Log.d(TAG, "Skipping unknown queue item: " + episode);
+                    continue;
+                }
+                addedIds.add(item.getId());
+                newQueue.add(item);
+                newEpisodes.add(item.getMedia().getDownloadUrl());
+            }
+        }
+        for (FeedItem item : currentQueue) {
+            if (!isSyncable(item) && !addedIds.contains(item.getId())) {
+                newQueue.add(item);
+            }
+        }
+        DBReader.loadFeedDataOfFeedItemList(newQueue);
+        DBWriter.setQueueFromSync(context, newQueue).get();
+        storage.setQueueSnapshot(newEpisodes, remote.optLong("timestamp", 0));
+    }
+
+    private void syncInbox(JSONObject remote) throws IOException, JSONException,
+            InterruptedException, ExecutionException {
+        JSONArray dismissed = remote.optJSONArray("dismissed");
+        List<FeedItem> toRemove = new ArrayList<>();
+        if (dismissed != null) {
+            for (int i = 0; i < dismissed.length(); i++) {
+                JSONObject entry = dismissed.getJSONObject(i);
+                String guid = entry.isNull("guid") ? null : entry.optString("guid", null);
+                FeedItem item = DBReader.getFeedItemByGuidOrEpisodeUrl(
+                        GuidValidator.isValidGuid(guid) ? guid : null, entry.optString("episode", ""));
+                if (item != null && item.isNew()) {
+                    toRemove.add(item);
+                }
+            }
+        }
+        if (!toRemove.isEmpty()) {
+            Log.d(TAG, "Removing " + toRemove.size() + " episodes from the inbox");
+            DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, toRemove).get();
+        }
+
+        List<FeedItem> inbox = DBReader.getEpisodes(0, Integer.MAX_VALUE,
+                new FeedItemFilter(FeedItemFilter.NEW), UserPreferences.getInboxSortedOrder());
+        JSONArray items = new JSONArray();
+        for (FeedItem item : inbox) {
+            if (!isSyncable(item)) {
+                continue;
+            }
+            JSONObject entry = new JSONObject();
+            entry.put("podcast", item.getFeed().getDownloadUrl());
+            entry.put("episode", item.getMedia().getDownloadUrl());
+            entry.put("guid", item.getItemIdentifier());
+            items.put(entry);
+        }
+        JSONObject body = new JSONObject();
+        body.put("items", items);
+        request("PUT", INBOX_PATH, body);
+        Log.d(TAG, "Uploaded inbox with " + items.length() + " episodes");
+    }
+
+    private static boolean isSyncable(FeedItem item) {
+        return item.getMedia() != null && item.getFeed() != null && !item.getFeed().isLocalFeed()
+                && item.getMedia().getDownloadUrl() != null;
+    }
+
+    private void syncTags(JSONObject remote) throws IOException, JSONException,
+            InterruptedException, ExecutionException {
+        Map<String, Set<String>> remoteTags = readTagMap(remote.optJSONObject("tags"));
+        Map<String, Set<String>> localTags = new HashMap<>();
+        Map<String, Feed> feedsByUrl = new HashMap<>();
+        for (Feed feed : DBReader.getFeedList()) {
+            if (feed.getState() != Feed.STATE_SUBSCRIBED || feed.isLocalFeed() || feed.getPreferences() == null) {
+                continue;
+            }
+            feedsByUrl.put(feed.getDownloadUrl(), feed);
+            localTags.put(feed.getDownloadUrl(), userTags(feed.getPreferences().getTags()));
+        }
+        Map<String, Set<String>> snapshot = storage.getTagSnapshot();
+        Map<String, Set<String>> merged = CompanionSyncLogic.mergeTags(localTags, snapshot, remoteTags,
+                feedsByUrl.keySet());
+
+        for (Map.Entry<String, Feed> entry : feedsByUrl.entrySet()) {
+            Set<String> wanted = merged.containsKey(entry.getKey())
+                    ? merged.get(entry.getKey()) : new TreeSet<>();
+            if (!wanted.equals(localTags.get(entry.getKey()))) {
+                FeedPreferences preferences = entry.getValue().getPreferences();
+                boolean inRoot = preferences.getTags().contains(FeedPreferences.TAG_ROOT);
+                preferences.getTags().clear();
+                if (inRoot) {
+                    preferences.getTags().add(FeedPreferences.TAG_ROOT);
+                }
+                preferences.getTags().addAll(wanted);
+                DBWriter.setFeedPreferences(preferences).get();
+            }
+        }
+
+        if (merged.equals(remoteTags)) {
+            storage.setTagSnapshot(merged);
+            return;
+        }
+        JSONObject body = new JSONObject();
+        body.put("base_timestamp", remote.optLong("timestamp", 0));
+        body.put("tags", writeTagMap(merged));
+        JSONObject response = request("PUT", TAGS_PATH, body);
+        if (response != null && response.optBoolean("applied", false)) {
+            storage.setTagSnapshot(merged);
+        }
+    }
+
+    private static Set<String> userTags(Set<String> tags) {
+        Set<String> result = new TreeSet<>(tags);
+        result.remove(FeedPreferences.TAG_ROOT);
+        result.remove(FeedPreferences.TAG_UNTAGGED);
+        return result;
+    }
+
+    static Map<String, Set<String>> readTagMap(@Nullable JSONObject json) throws JSONException {
+        Map<String, Set<String>> map = new HashMap<>();
+        if (json == null) {
+            return map;
+        }
+        Iterator<String> keys = json.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            JSONArray array = json.optJSONArray(key);
+            Set<String> tags = new TreeSet<>();
+            if (array != null) {
+                for (int i = 0; i < array.length(); i++) {
+                    tags.add(array.getString(i));
+                }
+            }
+            if (!tags.isEmpty()) {
+                map.put(key, tags);
+            }
+        }
+        return map;
+    }
+
+    static JSONObject writeTagMap(Map<String, Set<String>> map) {
+        JSONObject json = new JSONObject();
+        try {
+            for (Map.Entry<String, Set<String>> entry : map.entrySet()) {
+                json.put(entry.getKey(), new JSONArray(new ArrayList<>(entry.getValue())));
+            }
+        } catch (JSONException e) {
+            Log.e(TAG, Log.getStackTraceString(e));
+        }
+        return json;
+    }
+
+    @Nullable
+    private JSONObject request(String method, String path, @Nullable JSONObject body)
+            throws IOException, JSONException {
+        HttpUrl url = new HttpUrl.Builder()
+                .scheme(hostname.scheme)
+                .host(hostname.host)
+                .port(hostname.port)
+                .addPathSegments(StringUtils.stripStart(hostname.subfolder + path, "/"))
+                .build();
+        RequestBody requestBody = body == null ? null
+                : RequestBody.create(body.toString(), MediaType.get("application/json"));
+        Request request = new Request.Builder()
+                .url(url)
+                .header("Authorization", Credentials.basic(username, password))
+                .header("Accept", "application/json")
+                .method(method, requestBody)
+                .build();
+        try (Response response = httpClient.newCall(request).execute()) {
+            if (response.code() == 404) {
+                return null;
+            }
+            if (!response.isSuccessful()) {
+                throw new IOException("Queue and tag sync failed: HTTP " + response.code());
+            }
+            String content = response.body() == null ? "" : response.body().string();
+            if (!content.trim().startsWith("{")) {
+                return null;
+            }
+            return new JSONObject(content);
+        }
+    }
+}

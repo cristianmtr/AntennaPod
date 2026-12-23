@@ -132,4 +132,20 @@ public class SynchronizationQueueImpl extends SynchronizationQueue {
                 .build();
         enqueueEpisodeAction(action);
     }
+
+    public void enqueueQueueChanged() {
+        if (!SynchronizationSettings.isProviderConnected()) {
+            return;
+        }
+        new SynchronizationQueueStorage(context).setLocalQueueChangedAt(System.currentTimeMillis());
+        if (!SyncService.isCurrentlyActive()) {
+            sync();
+        }
+    }
+
+    public void enqueueTagsChanged() {
+        if (SynchronizationSettings.isProviderConnected() && !SyncService.isCurrentlyActive()) {
+            sync();
+        }
+    }
 }

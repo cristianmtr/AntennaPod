@@ -241,6 +241,7 @@ public class DBWriter {
         adapter.open();
         if (!removedFromQueue.isEmpty()) {
             adapter.setQueue(queue);
+            notifyQueueChanged();
         }
         adapter.removeFeedItems(items);
         adapter.close();
@@ -356,6 +357,7 @@ public class DBWriter {
                 if (item != null) {
                     queue.add(index, item);
                     adapter.setQueue(queue);
+                    notifyQueueChanged();
                     item.addTag(FeedItem.TAG_QUEUE);
                     EventBus.getDefault().post(QueueEvent.added(item, index));
                     EventBus.getDefault().post(new FeedItemEvent(Collections.singletonList(item), false));
@@ -413,6 +415,7 @@ public class DBWriter {
             if (!updatedItems.isEmpty()) {
                 applySortOrder(queue, events);
                 adapter.setQueue(queue);
+                notifyQueueChanged();
                 for (QueueEvent event : events) {
                     EventBus.getDefault().post(event);
                 }
@@ -459,6 +462,7 @@ public class DBWriter {
             PodDBAdapter adapter = PodDBAdapter.getInstance();
             adapter.open();
             adapter.clearQueue();
+            notifyQueueChanged();
             adapter.close();
             EventBus.getDefault().post(QueueEvent.cleared());
         });
@@ -514,6 +518,7 @@ public class DBWriter {
         }
         if (queueModified) {
             adapter.setQueue(queue);
+            notifyQueueChanged();
             for (QueueEvent event : events) {
                 EventBus.getDefault().post(event);
             }
@@ -603,6 +608,7 @@ public class DBWriter {
                 queue.add(to, item);
 
                 adapter.setQueue(queue);
+                notifyQueueChanged();
                 if (broadcastUpdate) {
                     EventBus.getDefault().post(QueueEvent.moved(item, to));
                 }
@@ -648,6 +654,7 @@ public class DBWriter {
 
         if (queueModified) {
             adapter.setQueue(queue);
+            notifyQueueChanged();
             for (QueueEvent event : events) {
                 EventBus.getDefault().post(event);
             }
@@ -842,6 +849,53 @@ public class DBWriter {
             adapter.setFeedPreferences(preferences);
             adapter.close();
             EventBus.getDefault().post(new FeedListUpdateEvent(preferences.getFeedID()));
+            SynchronizationQueue syncQueue = SynchronizationQueue.getInstance();
+            if (syncQueue != null) {
+                syncQueue.enqueueTagsChanged();
+            }
+        });
+    }
+
+    private static void notifyQueueChanged() {
+        SynchronizationQueue syncQueue = SynchronizationQueue.getInstance();
+        if (syncQueue != null) {
+            syncQueue.enqueueQueueChanged();
+        }
+    }
+
+    public static Future<?> setQueueFromSync(final Context context, final List<FeedItem> newQueue) {
+        return runOnDbThread(() -> {
+            final PodDBAdapter adapter = PodDBAdapter.getInstance();
+            adapter.open();
+            final List<FeedItem> oldQueue = DBReader.getQueue();
+            adapter.setQueue(newQueue);
+            adapter.close();
+
+            List<FeedItem> updatedItems = new ArrayList<>();
+            List<FeedItem> markAsUnplayed = new ArrayList<>();
+            for (FeedItem item : newQueue) {
+                if (!itemListContains(oldQueue, item.getId())) {
+                    item.addTag(FeedItem.TAG_QUEUE);
+                    updatedItems.add(item);
+                    if (item.isNew()) {
+                        markAsUnplayed.add(item);
+                    }
+                }
+            }
+            for (FeedItem item : oldQueue) {
+                if (!itemListContains(newQueue, item.getId())) {
+                    item.removeTag(FeedItem.TAG_QUEUE);
+                    updatedItems.add(item);
+                }
+            }
+            EventBus.getDefault().post(QueueEvent.setQueue(newQueue));
+            if (!updatedItems.isEmpty()) {
+                EventBus.getDefault().post(new FeedItemEvent(updatedItems, false));
+            }
+            if (!markAsUnplayed.isEmpty()) {
+                DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, markAsUnplayed);
+            }
+            AutoDownloadManager.getInstance().autodownloadUndownloadedItems(context);
         });
     }
 
@@ -947,6 +1001,7 @@ public class DBWriter {
 
             permutor.reorder(queue);
             adapter.setQueue(queue);
+            notifyQueueChanged();
             if (broadcastUpdate) {
                 EventBus.getDefault().post(QueueEvent.sorted(queue));
             }
