@@ -1,5 +1,8 @@
 package de.danoeh.antennapod.net.sync.serviceinterface;
 
+import androidx.annotation.Nullable;
+import androidx.work.OneTimeWorkRequest;
+
 import de.danoeh.antennapod.model.feed.FeedMedia;
 
 public abstract class SynchronizationQueue {
@@ -24,6 +27,9 @@ public abstract class SynchronizationQueue {
 
     public abstract void syncIfNotSyncedRecently();
 
+    @Nullable
+    public abstract OneTimeWorkRequest.Builder getSyncBeforeFeedRefreshRequest();
+
     public abstract void clear();
 
     public abstract void enqueueFeedAdded(String downloadUrl);
@@ -37,4 +43,6 @@ public abstract class SynchronizationQueue {
     public abstract void enqueueQueueChanged();
 
     public abstract void enqueueTagsChanged();
+
+    public abstract void enqueueBookmarkDeleted(String uid);
 }

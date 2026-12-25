@@ -20,6 +20,7 @@ import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.net.download.service.R;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
+import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import org.greenrobot.eventbus.EventBus;
 
@@ -67,6 +68,14 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
     }
 
     public void runOnce(Context context, Feed feed, boolean nextPage) {
+        runOnce(context, feed, nextPage, false);
+    }
+
+    private void runOnceAfterSync(Context context, @Nullable Feed feed) {
+        runOnce(context, feed, false, feed == null);
+    }
+
+    private void runOnce(Context context, Feed feed, boolean nextPage, boolean syncFirst) {
         lastManualRefreshTime = System.currentTimeMillis();
         lastManualRefreshFeedId = feed != null ? feed.getId() : -1;
         OneTimeWorkRequest.Builder workRequest = new OneTimeWorkRequest.Builder(FeedUpdateWorker.class)
@@ -85,6 +94,16 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
             builder.putBoolean(EXTRA_NEXT_PAGE, nextPage);
         }
         workRequest.setInputData(builder.build());
+        OneTimeWorkRequest.Builder syncRequest = syncFirst
+                ? SynchronizationQueue.getInstance().getSyncBeforeFeedRefreshRequest() : null;
+        if (syncRequest != null) {
+            WorkManager.getInstance(context)
+                    .beginUniqueWork(WORK_ID_FEED_UPDATE_MANUAL, ExistingWorkPolicy.REPLACE,
+                            syncRequest.addTag(WORK_TAG_FEED_UPDATE).build())
+                    .then(workRequest.build())
+                    .enqueue();
+            return;
+        }
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_ID_FEED_UPDATE_MANUAL,
                 ExistingWorkPolicy.REPLACE, workRequest.build());
     }
@@ -108,7 +127,7 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
             EventBus.getDefault().post(new MessageEvent(context.getString(R.string.download_error_no_connection)));
             EventBus.getDefault().postSticky(new FeedUpdateRunningEvent(false));
         } else if (NetworkUtils.isFeedRefreshAllowed()) {
-            runOnce(context, feed);
+            runOnceAfterSync(context, feed);
         } else {
             confirmMobileRefresh(context, feed);
         }
@@ -118,10 +137,10 @@ public class FeedUpdateManagerImpl extends FeedUpdateManager {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.feed_refresh_title)
                 .setPositiveButton(R.string.confirm_mobile_streaming_button_once,
-                        (dialog, which) -> runOnce(context, feed))
+                        (dialog, which) -> runOnceAfterSync(context, feed))
                 .setNeutralButton(R.string.confirm_mobile_streaming_button_always, (dialog, which) -> {
                     UserPreferences.setAllowMobileFeedRefresh(true);
-                    runOnce(context, feed);
+                    runOnceAfterSync(context, feed);
                 })
                 .setOnCancelListener((d) -> {
                     EventBus.getDefault().postSticky(new FeedUpdateRunningEvent(false));

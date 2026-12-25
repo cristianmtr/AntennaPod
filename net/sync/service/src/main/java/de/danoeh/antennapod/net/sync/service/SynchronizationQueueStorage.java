@@ -28,6 +28,8 @@ public class SynchronizationQueueStorage {
     private static final String QUEUE_SNAPSHOT_TIMESTAMP = "sync_queue_snapshot_timestamp";
     private static final String TAG_SNAPSHOT = "sync_tag_snapshot";
     private static final String WEB_HISTORY_SINCE = "sync_web_history_since";
+    private static final String BOOKMARKS_SINCE = "sync_bookmarks_since";
+    private static final String DELETED_BOOKMARKS = "sync_deleted_bookmarks";
     private final SharedPreferences sharedPreferences;
 
     public SynchronizationQueueStorage(Context context) {
@@ -103,6 +105,8 @@ public class SynchronizationQueueStorage {
                 .remove(QUEUE_SNAPSHOT_TIMESTAMP)
                 .remove(TAG_SNAPSHOT)
                 .remove(WEB_HISTORY_SINCE)
+                .remove(BOOKMARKS_SINCE)
+                .remove(DELETED_BOOKMARKS)
                 .apply();
 
     }
@@ -113,6 +117,41 @@ public class SynchronizationQueueStorage {
 
     public void setWebHistorySince(long timestamp) {
         sharedPreferences.edit().putLong(WEB_HISTORY_SINCE, timestamp).apply();
+    }
+
+    public long getBookmarksSince() {
+        return sharedPreferences.getLong(BOOKMARKS_SINCE, 0);
+    }
+
+    public void setBookmarksSince(long timestamp) {
+        sharedPreferences.edit().putLong(BOOKMARKS_SINCE, timestamp).apply();
+    }
+
+    public List<String> getDeletedBookmarks() {
+        List<String> uids = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(sharedPreferences.getString(DELETED_BOOKMARKS, "[]"));
+            for (int i = 0; i < array.length(); i++) {
+                uids.add(array.getString(i));
+            }
+        } catch (JSONException e) {
+            return new ArrayList<>();
+        }
+        return uids;
+    }
+
+    public void enqueueBookmarkDeleted(String uid) {
+        List<String> uids = getDeletedBookmarks();
+        if (!uids.contains(uid)) {
+            uids.add(uid);
+        }
+        sharedPreferences.edit().putString(DELETED_BOOKMARKS, new JSONArray(uids).toString()).apply();
+    }
+
+    public void removeDeletedBookmarks(List<String> sent) {
+        List<String> uids = getDeletedBookmarks();
+        uids.removeAll(sent);
+        sharedPreferences.edit().putString(DELETED_BOOKMARKS, new JSONArray(uids).toString()).apply();
     }
 
     public long getLocalQueueChangedAt() {

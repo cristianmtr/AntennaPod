@@ -53,6 +53,7 @@ import java.util.Map;
 
 public class SyncService extends Worker {
     public static final String TAG = "SyncService";
+    public static final String EXTRA_BEFORE_FEED_REFRESH = "before_feed_refresh";
 
     private static boolean currentlyActive = false;
     private final SynchronizationQueueStorage synchronizationQueueStorage;
@@ -74,12 +75,15 @@ public class SyncService extends Worker {
             return Result.success();
         }
         currentlyActive = true;
+        boolean beforeFeedRefresh = getInputData().getBoolean(EXTRA_BEFORE_FEED_REFRESH, false);
         SynchronizationSettings.updateLastSynchronizationAttempt();
         try {
             activeSyncProvider.login();
             syncSubscriptions(activeSyncProvider);
-            waitForDownloadServiceCompleted();
-            if (someFeedWasNotRefreshedYet()) {
+            if (!beforeFeedRefresh) {
+                waitForDownloadServiceCompleted();
+            }
+            if (!beforeFeedRefresh && someFeedWasNotRefreshedYet()) {
                 // Note that this service might get called several times before the FeedUpdate completes
                 Log.d(TAG, "Found new subscriptions. Need to refresh them before syncing episode actions");
                 EventBus.getDefault().postSticky(new SyncServiceEvent(R.string.sync_status_wait_for_downloads));
@@ -98,7 +102,10 @@ public class SyncService extends Worker {
             SynchronizationSettings.setLastSynchronizationAttemptSuccess(false);
             Log.e(TAG, Log.getStackTraceString(e));
 
-            if (e instanceof SyncServiceException) {
+            if (beforeFeedRefresh) {
+                updateErrorNotification(e);
+                return Result.success();
+            } else if (e instanceof SyncServiceException) {
                 if (getRunAttemptCount() % 3 == 2) {
                     // Do not spam users with notification and retry before notifying
                     updateErrorNotification(e);

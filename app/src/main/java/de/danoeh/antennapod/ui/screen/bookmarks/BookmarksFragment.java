@@ -31,6 +31,7 @@ import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.model.feed.Bookmark;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedMedia;
+import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueue;
 import de.danoeh.antennapod.playback.service.PlaybackController;
 import de.danoeh.antennapod.playback.service.PlaybackServiceStarter;
 import de.danoeh.antennapod.storage.database.DBReader;
@@ -287,6 +288,7 @@ public class BookmarksFragment extends Fragment implements MaterialToolbar.OnMen
                     .setPositiveButton(R.string.delete_label, (dialog, which) -> {
                         for (Bookmark bookmark : selected) {
                             DBWriter.deleteBookmark(bookmark);
+                            SynchronizationQueue.getInstance().enqueueBookmarkDeleted(bookmark.getUid());
                         }
                         endSelectMode();
                     })
@@ -390,7 +392,10 @@ public class BookmarksFragment extends Fragment implements MaterialToolbar.OnMen
         labels.add(getString(R.string.delete_label));
         actions.add(() -> new MaterialAlertDialogBuilder(requireContext())
                 .setMessage(R.string.bookmark_delete_confirm)
-                .setPositiveButton(R.string.delete_label, (dialog, which) -> DBWriter.deleteBookmark(bookmark))
+                .setPositiveButton(R.string.delete_label, (dialog, which) -> {
+                    DBWriter.deleteBookmark(bookmark);
+                    SynchronizationQueue.getInstance().enqueueBookmarkDeleted(bookmark.getUid());
+                })
                 .setNegativeButton(R.string.cancel_label, null)
                 .show());
 

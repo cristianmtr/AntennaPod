@@ -3,6 +3,7 @@ package de.danoeh.antennapod.net.sync.service;
 import android.content.Context;
 import androidx.work.BackoffPolicy;
 import androidx.work.Constraints;
+import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
@@ -36,6 +37,17 @@ public class SynchronizationQueueImpl extends SynchronizationQueue {
         if (System.currentTimeMillis() - SynchronizationSettings.getLastSyncAttempt() > 1000 * 60 * 10) {
             sync();
         }
+    }
+
+    @Override
+    public OneTimeWorkRequest.Builder getSyncBeforeFeedRefreshRequest() {
+        if (!SynchronizationSettings.isProviderConnected()
+                || (!UserPreferences.isAllowMobileSync() && NetworkUtils.isNetworkRestricted())) {
+            return null;
+        }
+        return new OneTimeWorkRequest.Builder(SyncService.class)
+                .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setInputData(new Data.Builder().putBoolean(SyncService.EXTRA_BEFORE_FEED_REFRESH, true).build());
     }
 
     public void syncImmediately() {
@@ -147,5 +159,16 @@ public class SynchronizationQueueImpl extends SynchronizationQueue {
         if (SynchronizationSettings.isProviderConnected() && !SyncService.isCurrentlyActive()) {
             sync();
         }
+    }
+
+    @Override
+    public void enqueueBookmarkDeleted(String uid) {
+        if (!SynchronizationSettings.isProviderConnected() || uid == null) {
+            return;
+        }
+        LockingAsyncExecutor.executeLockedAsync(() -> {
+            new SynchronizationQueueStorage(context).enqueueBookmarkDeleted(uid);
+            sync();
+        });
     }
 }

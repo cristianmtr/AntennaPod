@@ -1,5 +1,7 @@
 package de.danoeh.antennapod.net.sync.serviceinterface;
 
+import androidx.work.OneTimeWorkRequest;
+
 import de.danoeh.antennapod.model.feed.FeedMedia;
 
 public class SynchronizationQueueStub extends SynchronizationQueue {
@@ -17,6 +19,11 @@ public class SynchronizationQueueStub extends SynchronizationQueue {
 
     @Override
     public void syncIfNotSyncedRecently() {
+    }
+
+    @Override
+    public OneTimeWorkRequest.Builder getSyncBeforeFeedRefreshRequest() {
+        return null;
     }
 
     @Override
@@ -45,5 +52,9 @@ public class SynchronizationQueueStub extends SynchronizationQueue {
 
     @Override
     public void enqueueTagsChanged() {
+    }
+
+    @Override
+    public void enqueueBookmarkDeleted(String uid) {
     }
 }

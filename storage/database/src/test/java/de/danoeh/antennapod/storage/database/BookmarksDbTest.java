@@ -43,6 +43,24 @@ public class BookmarksDbTest {
     }
 
     @Test
+    public void testUidIsKept() throws Exception {
+        Bookmark created = Bookmark.atPosition(7, "Podcast", "Episode A", 60_000, 0, 30, 30, "", 1000);
+        Bookmark synced = new Bookmark(0, 7, "Podcast", "Episode B", 1000, "", 2000, 0, 31_000, null, null, null);
+        synced.setUid("web-uid");
+        Bookmark withoutUid = new Bookmark(0, 7, "Podcast", "Episode C", 1000, "", 3000, 0, 31_000, null, null, null);
+        DBWriter.setBookmark(created).get();
+        DBWriter.setBookmark(synced).get();
+        DBWriter.setBookmark(withoutUid).get();
+
+        List<Bookmark> bookmarks = DBReader.getBookmarks();
+        assertEquals(withoutUid.getUid(), bookmarks.get(0).getUid());
+        assertNotEquals(null, bookmarks.get(0).getUid());
+        assertEquals("web-uid", bookmarks.get(1).getUid());
+        assertEquals(created.getUid(), bookmarks.get(2).getUid());
+        assertNotEquals(created.getUid(), withoutUid.getUid());
+    }
+
+    @Test
     public void testSaveAndLoadNewestFirst() throws Exception {
         Bookmark older = Bookmark.atPosition(7, "Podcast", "Episode A", 60_000, 0, 30, 30, "first", 1000);
         Bookmark newer = Bookmark.atPosition(8, "Podcast", "Episode B", 5_000, 0, 30, 30, "second", 2000);

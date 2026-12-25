@@ -358,11 +358,21 @@ class DBUpgrader {
         if (oldVersion < 3110001) {
             db.execSQL(PodDBAdapter.CREATE_TABLE_BOOKMARKS);
             db.execSQL(PodDBAdapter.CREATE_INDEX_BOOKMARKS_FEEDITEM);
-        } else if (oldVersion < 3110002) {
-            db.execSQL("ALTER TABLE " + PodDBAdapter.TABLE_NAME_BOOKMARKS
-                    + " ADD COLUMN " + PodDBAdapter.KEY_TRANSCRIPT + " TEXT");
-            db.execSQL("ALTER TABLE " + PodDBAdapter.TABLE_NAME_BOOKMARKS
-                    + " ADD COLUMN " + PodDBAdapter.KEY_KARAKEEP_ID + " TEXT");
+        } else {
+            if (oldVersion < 3110002) {
+                db.execSQL("ALTER TABLE " + PodDBAdapter.TABLE_NAME_BOOKMARKS
+                        + " ADD COLUMN " + PodDBAdapter.KEY_TRANSCRIPT + " TEXT");
+                db.execSQL("ALTER TABLE " + PodDBAdapter.TABLE_NAME_BOOKMARKS
+                        + " ADD COLUMN " + PodDBAdapter.KEY_KARAKEEP_ID + " TEXT");
+            }
+            if (oldVersion < 3110003) {
+                db.execSQL("ALTER TABLE " + PodDBAdapter.TABLE_NAME_BOOKMARKS
+                        + " ADD COLUMN " + PodDBAdapter.KEY_UID + " TEXT");
+                db.execSQL("UPDATE " + PodDBAdapter.TABLE_NAME_BOOKMARKS + " SET " + PodDBAdapter.KEY_UID
+                        + " = lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2))"
+                        + " || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6)))"
+                        + " WHERE " + PodDBAdapter.KEY_UID + " IS NULL");
+            }
         }
     }
 

@@ -26,6 +26,7 @@ dependencies {
 
     implementation libs.eventbus
     implementation libs.commons.lang3
+    implementation libs.commons.io
     implementation libs.okhttp
     implementation libs.rxandroid
     implementation libs.rxjava

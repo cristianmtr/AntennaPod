@@ -2,6 +2,8 @@ package de.danoeh.antennapod.model.feed;
 
 import androidx.annotation.Nullable;
 
+import java.util.UUID;
+
 public class Bookmark {
     private long id;
     private long feedItemId;
@@ -18,6 +20,8 @@ public class Bookmark {
     private String transcript;
     @Nullable
     private String karakeepId;
+    @Nullable
+    private String uid;
 
     public Bookmark(long id, long feedItemId, String feedTitle, String episodeTitle, long position, String note,
                     long creationDate, long clipStart, long clipEnd, @Nullable String clipFile,
@@ -44,8 +48,10 @@ public class Bookmark {
         if (duration > 0) {
             clipEnd = Math.min(clipEnd, duration);
         }
-        return new Bookmark(0, feedItemId, feedTitle, episodeTitle, position, note,
+        Bookmark bookmark = new Bookmark(0, feedItemId, feedTitle, episodeTitle, position, note,
                 creationDate, clipStart, clipEnd, null, null, null);
+        bookmark.setUid(UUID.randomUUID().toString());
+        return bookmark;
     }
 
     public long getId() {
@@ -121,5 +127,14 @@ public class Bookmark {
 
     public void setKarakeepId(@Nullable String karakeepId) {
         this.karakeepId = karakeepId;
+    }
+
+    @Nullable
+    public String getUid() {
+        return uid;
+    }
+
+    public void setUid(@Nullable String uid) {
+        this.uid = uid;
     }
 }
