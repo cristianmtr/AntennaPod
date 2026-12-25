@@ -190,6 +190,7 @@ public class AntennaPodderSync {
         }
         if (!updated.isEmpty()) {
             Log.d(TAG, "Adding " + updated.size() + " web plays to the playback history");
+            DBReader.loadFeedDataOfFeedItemList(updated);
             DBWriter.setLastPlayedTimesFromSync(updated).get();
         }
         storage.setWebHistorySince(remote.optLong("timestamp", storage.getWebHistorySince()));
@@ -211,6 +212,7 @@ public class AntennaPodderSync {
         }
         if (!toRemove.isEmpty()) {
             Log.d(TAG, "Removing " + toRemove.size() + " episodes from the inbox");
+            DBReader.loadFeedDataOfFeedItemList(toRemove);
             DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, toRemove).get();
         }
 
