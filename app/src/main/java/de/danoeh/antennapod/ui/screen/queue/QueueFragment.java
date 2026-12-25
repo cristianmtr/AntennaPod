@@ -27,6 +27,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.playback.SpeedChangedEvent;
@@ -92,6 +93,8 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
     private MaterialToolbar toolbar;
     private SwipeRefreshLayout swipeRefreshLayout;
     private boolean displayUpArrow;
+    private FloatingActionButton scrollFab;
+    private boolean scrollFabToBottom = true;
 
     private List<FeedItem> queue;
 
@@ -451,6 +454,7 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         }
         registerForContextMenu(recyclerView);
         recyclerView.addOnScrollListener(new LiftOnScrollListener(root.findViewById(R.id.appbar)));
+        setupScrollFab(root);
 
         swipeActions = new QueueSwipeActions();
         swipeActions.setFilter(new FeedItemFilter(FeedItemFilter.QUEUED));
@@ -585,8 +589,55 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
                 }, error -> Log.e(TAG, Log.getStackTraceString(error)));
     }
 
+    private void setupScrollFab(View root) {
+        scrollFab = root.findViewById(R.id.scrollFab);
+        Runnable hideScrollFab = () -> scrollFab.hide();
+        scrollFab.setOnClickListener(v -> {
+            if (scrollFabToBottom) {
+                recyclerView.scrollToPosition(recyclerAdapter.getItemCount() - 1);
+            } else {
+                recyclerView.scrollToPosition(0);
+            }
+            scrollFab.hide();
+        });
+        recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            private int distance = 0;
+
+            @Override
+            public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+                if (dy == 0 || recyclerAdapter == null || recyclerAdapter.inActionMode()) {
+                    return;
+                }
+                boolean down = dy > 0;
+                if (down != scrollFabToBottom) {
+                    scrollFabToBottom = down;
+                    distance = 0;
+                    scrollFab.setImageResource(down ? R.drawable.ic_arrow_full_down : R.drawable.ic_arrow_full_up);
+                    scrollFab.setContentDescription(getString(down
+                            ? R.string.scroll_to_bottom_label : R.string.scroll_to_top_label));
+                }
+                distance += Math.abs(dy);
+                if (!view.canScrollVertically(down ? 1 : -1)) {
+                    scrollFab.hide();
+                } else if (distance > view.getHeight() / 2) {
+                    scrollFab.show();
+                }
+            }
+
+            @Override
+            public void onScrollStateChanged(@NonNull RecyclerView view, int newState) {
+                scrollFab.removeCallbacks(hideScrollFab);
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    distance = 0;
+                    scrollFab.postDelayed(hideScrollFab, 2000);
+                }
+            }
+        });
+    }
+
     @Override
     public void onStartSelectMode() {
+        scrollFab.hide();
         swipeActions.detach();
         floatingSelectMenu.setVisibility(View.VISIBLE);
         recyclerView.setPadding(recyclerView.getPaddingLeft(), recyclerView.getPaddingTop(),

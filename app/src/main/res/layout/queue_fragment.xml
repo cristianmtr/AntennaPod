@@ -56,6 +56,18 @@
         android:indeterminateOnly="true"
         android:visibility="gone" />
 
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/scrollFab"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentEnd="true"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/scroll_to_bottom_label"
+        android:visibility="gone"
+        app:fabSize="mini"
+        app:srcCompat="@drawable/ic_arrow_full_down" />
+
     <de.danoeh.antennapod.ui.view.FloatingSelectMenu
         android:id="@+id/floatingSelectMenu"
         android:layout_width="match_parent"
