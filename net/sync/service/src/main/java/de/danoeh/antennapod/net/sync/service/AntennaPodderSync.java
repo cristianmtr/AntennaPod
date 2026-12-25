@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
+import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.net.sync.HostnameParser;
 import de.danoeh.antennapod.storage.database.DBReader;
@@ -25,6 +26,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -39,6 +41,7 @@ public class AntennaPodderSync {
     private static final String QUEUE_PATH = "/api/antennapodder/queue.json";
     private static final String TAGS_PATH = "/api/antennapodder/tags.json";
     private static final String INBOX_PATH = "/api/antennapodder/inbox.json";
+    private static final String HISTORY_PATH = "/api/antennapodder/history.json";
 
     private final Context context;
     private final OkHttpClient httpClient;
@@ -64,6 +67,7 @@ public class AntennaPodderSync {
             return;
         }
         syncQueue(remoteQueue);
+        syncWebHistory();
         JSONObject remoteInbox = request("GET", INBOX_PATH, null);
         if (remoteInbox != null) {
             syncInbox(remoteInbox);
@@ -156,6 +160,39 @@ public class AntennaPodderSync {
         DBReader.loadFeedDataOfFeedItemList(newQueue);
         DBWriter.setQueueFromSync(context, newQueue).get();
         storage.setQueueSnapshot(newEpisodes, remote.optLong("timestamp", 0));
+    }
+
+    private void syncWebHistory() throws IOException, JSONException, InterruptedException, ExecutionException {
+        JSONObject remote = request("GET", HISTORY_PATH + "?since=" + storage.getWebHistorySince(), null);
+        if (remote == null) {
+            return;
+        }
+        JSONArray items = remote.optJSONArray("items");
+        List<FeedItem> updated = new ArrayList<>();
+        if (items != null) {
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject entry = items.getJSONObject(i);
+                String guid = entry.isNull("guid") ? null : entry.optString("guid", null);
+                FeedItem item = findItem(entry.optString("episode", ""), guid, null);
+                long playedAt = entry.optLong("played_at", 0);
+                if (item == null || item.getMedia() == null || playedAt <= 0) {
+                    continue;
+                }
+                FeedMedia media = item.getMedia();
+                Date lastPlayed = media.getLastPlayedTimeHistory();
+                if (lastPlayed != null && lastPlayed.getTime() >= playedAt) {
+                    continue;
+                }
+                media.setLastPlayedTimeHistory(new Date(playedAt));
+                media.setLastPlayedTimeStatistics(Math.max(media.getLastPlayedTimeStatistics(), playedAt));
+                updated.add(item);
+            }
+        }
+        if (!updated.isEmpty()) {
+            Log.d(TAG, "Adding " + updated.size() + " web plays to the playback history");
+            DBWriter.setLastPlayedTimesFromSync(updated).get();
+        }
+        storage.setWebHistorySince(remote.optLong("timestamp", storage.getWebHistorySince()));
     }
 
     private void syncInbox(JSONObject remote) throws IOException, JSONException,
@@ -307,12 +344,16 @@ public class AntennaPodderSync {
     @Nullable
     private JSONObject request(String method, String path, @Nullable JSONObject body)
             throws IOException, JSONException {
-        HttpUrl url = new HttpUrl.Builder()
+        String[] pathAndQuery = path.split("\\?", 2);
+        HttpUrl.Builder urlBuilder = new HttpUrl.Builder()
                 .scheme(hostname.scheme)
                 .host(hostname.host)
                 .port(hostname.port)
-                .addPathSegments(StringUtils.stripStart(hostname.subfolder + path, "/"))
-                .build();
+                .addPathSegments(StringUtils.stripStart(hostname.subfolder + pathAndQuery[0], "/"));
+        if (pathAndQuery.length > 1) {
+            urlBuilder.query(pathAndQuery[1]);
+        }
+        HttpUrl url = urlBuilder.build();
         RequestBody requestBody = body == null ? null
                 : RequestBody.create(body.toString(), MediaType.get("application/json"));
         Request request = new Request.Builder()

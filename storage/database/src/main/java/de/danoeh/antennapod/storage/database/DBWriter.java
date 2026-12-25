@@ -856,6 +856,19 @@ public class DBWriter {
         });
     }
 
+    public static Future<?> setLastPlayedTimesFromSync(final List<FeedItem> items) {
+        return runOnDbThread(() -> {
+            PodDBAdapter adapter = PodDBAdapter.getInstance();
+            adapter.open();
+            for (FeedItem item : items) {
+                adapter.setFeedMediaLastPlayedTimes(item.getMedia());
+            }
+            adapter.close();
+            EventBus.getDefault().post(PlaybackHistoryEvent.listUpdated());
+            EventBus.getDefault().post(new FeedItemEvent(items, false));
+        });
+    }
+
     private static void notifyQueueChanged() {
         SynchronizationQueue syncQueue = SynchronizationQueue.getInstance();
         if (syncQueue != null) {

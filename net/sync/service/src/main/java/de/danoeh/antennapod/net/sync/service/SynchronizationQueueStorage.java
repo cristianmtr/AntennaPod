@@ -27,6 +27,7 @@ public class SynchronizationQueueStorage {
     private static final String QUEUE_SNAPSHOT = "sync_queue_snapshot";
     private static final String QUEUE_SNAPSHOT_TIMESTAMP = "sync_queue_snapshot_timestamp";
     private static final String TAG_SNAPSHOT = "sync_tag_snapshot";
+    private static final String WEB_HISTORY_SINCE = "sync_web_history_since";
     private final SharedPreferences sharedPreferences;
 
     public SynchronizationQueueStorage(Context context) {
@@ -101,8 +102,17 @@ public class SynchronizationQueueStorage {
                 .remove(QUEUE_SNAPSHOT)
                 .remove(QUEUE_SNAPSHOT_TIMESTAMP)
                 .remove(TAG_SNAPSHOT)
+                .remove(WEB_HISTORY_SINCE)
                 .apply();
 
+    }
+
+    public long getWebHistorySince() {
+        return sharedPreferences.getLong(WEB_HISTORY_SINCE, 0);
+    }
+
+    public void setWebHistorySince(long timestamp) {
+        sharedPreferences.edit().putLong(WEB_HISTORY_SINCE, timestamp).apply();
     }
 
     public long getLocalQueueChangedAt() {

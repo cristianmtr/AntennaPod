@@ -621,6 +621,16 @@ public class PodDBAdapter {
         }
     }
 
+    public void setFeedMediaLastPlayedTimes(FeedMedia media) {
+        if (media.getId() == 0 || media.getLastPlayedTimeHistory() == null) {
+            return;
+        }
+        ContentValues values = new ContentValues();
+        values.put(KEY_LAST_PLAYED_TIME_HISTORY, media.getLastPlayedTimeHistory().getTime());
+        values.put(KEY_LAST_PLAYED_TIME_STATISTICS, media.getLastPlayedTimeStatistics());
+        db.update(TABLE_NAME_FEED_MEDIA, values, KEY_ID + "=?", new String[]{String.valueOf(media.getId())});
+    }
+
     public void setFeedMediaLastPlayedTimeHistory(FeedMedia media) {
         if (media.getId() != 0) {
             ContentValues values = new ContentValues();
