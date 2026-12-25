@@ -90,7 +90,7 @@
 
     <PreferenceCategory android:title="@string/queue_label">
         <de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference
-                android:defaultValue="BACK"
+                android:defaultValue="FRONT"
                 android:entries="@array/enqueue_location_options"
                 android:entryValues="@array/enqueue_location_values"
                 android:key="prefEnqueueLocation"

@@ -392,7 +392,7 @@ public abstract class UserPreferences {
 
     @NonNull
     public static EnqueueLocation getEnqueueLocation() {
-        String valStr = prefs.getString(PREF_ENQUEUE_LOCATION, EnqueueLocation.BACK.name());
+        String valStr = prefs.getString(PREF_ENQUEUE_LOCATION, EnqueueLocation.FRONT.name());
         try {
             return EnqueueLocation.valueOf(valStr);
         } catch (Throwable t) {
